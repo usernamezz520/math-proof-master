@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>高数证明大师</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<style>
+:root {
+  --bg: #0a0a1a; --panel: #12122a; --card: #1a1a3e;
+  --gold: #f0c040; --star: #ffd700; --accent: #6c5ce7;
+  --text: #e0e0f0; --muted: #8888aa; --danger: #e74c3c;
+  --success: #2ecc71; --easy: #27ae60; --mid: #f39c12; --hard: #e74c3c;
+  --radius: 12px; --shadow: 0 4px 24px rgba(0,0,0,0.5);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; overflow-x: hidden;
+  background-image: radial-gradient(ellipse at 50% 0%, #1a1a4e 0%, #0a0a1a 60%);
+}
+.container { max-width: 800px; margin: 0 auto; padding: 16px; }
+
+/* Header */
+.header {
+  text-align: center; padding: 20px 0 12px;
+  background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+  color: #fff; border-radius: 0 0 var(--radius) var(--radius);
+  margin-bottom: 16px; position: relative;
+}
+.header h1 { font-size: 1.8em; letter-spacing: 2px; }
+.header .sub { font-size: 0.85em; opacity: 0.85; margin-top: 4px; }
+.star-bar {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 8px; font-size: 1.1em;
+}
+.star-bar .star-icon { font-size: 1.4em; color: var(--star); }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 18px; border: none; border-radius: 20px;
+  font-size: 0.95em; cursor: pointer; transition: all 0.2s;
+  font-weight: 600; color: #fff;
+}
+.btn-accent { background: var(--accent); }
+.btn-accent:hover { background: #836fff; transform: translateY(-1px); }
+.btn-gold { background: linear-gradient(135deg, #f39c12, #f0c040); color: #1a1a3e; }
+.btn-gold:hover { background: linear-gradient(135deg, #e67e22, #f0c040); }
+.btn-sm { padding: 5px 12px; font-size: 0.8em; }
+
+/* Chapter Grid */
+.chapter-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.chapter-card {
+  background: var(--card); border-radius: var(--radius);
+  padding: 16px; cursor: pointer; transition: all 0.2s;
+  border: 2px solid transparent; position: relative;
+}
+.chapter-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.chapter-card.locked { opacity: 0.5; cursor: not-allowed; }
+.chapter-card.locked:hover { border-color: transparent; transform: none; }
+.chapter-card .ch-num {
+  font-size: 2em; font-weight: 900; color: var(--accent); opacity: 0.3;
+  position: absolute; right: 12px; top: 4px;
+}
+.chapter-card h3 { font-size: 1.1em; margin-bottom: 4px; }
+.chapter-card .ch-desc { font-size: 0.8em; color: var(--muted); }
+.chapter-card .ch-progress {
+  margin-top: 8px; font-size: 0.8em; color: var(--star);
+}
+
+/* Theorem List */
+.theorem-list { display: flex; flex-direction: column; gap: 8px; }
+.theorem-item {
+  background: var(--card); border-radius: var(--radius);
+  padding: 14px 16px; cursor: pointer; transition: all 0.2s;
+  border-left: 4px solid var(--accent);
+}
+.theorem-item:hover { background: #22224a; }
+.theorem-item.completed { border-left-color: var(--success); }
+.theorem-item .th-name { font-weight: 700; font-size: 1.05em; }
+.theorem-item .th-statement { font-size: 0.85em; color: var(--muted); margin-top: 2px; }
+.theorem-item .th-stars { color: var(--star); font-size: 0.85em; margin-top: 4px; }
+
+/* Game Panel */
+.game-panel {
+  background: var(--panel); border-radius: var(--radius);
+  padding: 20px; box-shadow: var(--shadow);
+}
+.game-panel h2 { margin-bottom: 8px; font-size: 1.3em; color: var(--accent); }
+.statement-box {
+  background: #0d0d2a; border-radius: var(--radius);
+  padding: 16px; margin: 12px 0; border: 1px solid #2a2a5a;
+  font-size: 1.05em; min-height: 60px;
+}
+.statement-box .katex { font-size: 1.1em; }
+
+/* Drag Area */
+.drag-area { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.drag-item {
+  background: var(--card); border-radius: var(--radius);
+  padding: 12px 16px; cursor: grab; border: 2px solid transparent;
+  transition: all 0.15s; display: flex; align-items: center; gap: 10px;
+  user-select: none;
+}
+.drag-item:active { cursor: grabbing; }
+.drag-item.dragging { opacity: 0.5; border-color: var(--accent); }
+.drag-item.drag-over { border-color: var(--star); background: #252555; }
+.drag-item .drag-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent); color: #fff; display: flex;
+  align-items: center; justify-content: center;
+  font-weight: 700; font-size: 0.85em; flex-shrink: 0;
+}
+.drag-item.correct { border-color: var(--success); background: #0a2a1a; }
+.drag-item.wrong { border-color: var(--danger); background: #2a0a0a; animation: shake 0.4s; }
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+/* Resource Bar */
+.resource-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 12px 0; gap: 10px; flex-wrap: wrap;
+}
+.resource-bar .stars-display {
+  display: flex; align-items: center; gap: 4px;
+  font-size: 1.2em; font-weight: 700;
+}
+.unlock-cost {
+  font-size: 0.9em; color: var(--muted);
+  background: #1a1a3e; padding: 4px 12px; border-radius: 12px;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.7); z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.modal {
+  background: var(--panel); border-radius: var(--radius);
+  padding: 24px; max-width: 560px; width: 100%;
+  box-shadow: var(--shadow); max-height: 90vh; overflow-y: auto;
+}
+.modal h3 { margin-bottom: 12px; font-size: 1.2em; }
+.modal .question-text { font-size: 1.1em; margin: 12px 0; }
+.option-btn {
+  display: block; width: 100%; text-align: left;
+  padding: 12px 16px; margin: 6px 0; border-radius: var(--radius);
+  border: 2px solid #2a2a5a; background: var(--card);
+  color: var(--text); cursor: pointer; font-size: 1em;
+  transition: all 0.2s;
+}
+.option-btn:hover { border-color: var(--accent); background: #22225a; }
+.option-btn.selected { border-color: var(--accent); background: #2a2a5a; }
+.option-btn.correct-answer { border-color: var(--success); background: #0a2a1a; }
+.option-btn.wrong-answer { border-color: var(--danger); background: #2a0a0a; }
+.diff-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 8px;
+  font-size: 0.8em; font-weight: 700; margin-left: 8px;
+}
+.diff-1 { background: #27ae6040; color: var(--easy); }
+.diff-2 { background: #f39c1240; color: var(--mid); }
+.diff-3 { background: #e74c3c40; color: var(--hard); }
+.reward { color: var(--star); font-weight: 700; font-size: 1.1em; }
+
+/* Result */
+.result-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.8); z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+}
+.result-box {
+  background: var(--panel); border-radius: var(--radius);
+  padding: 32px; text-align: center; max-width: 400px; width: 90%;
+}
+.result-box .big-emoji { font-size: 4em; }
+.result-box h2 { margin: 12px 0; }
+.result-box .result-stars { color: var(--star); font-size: 1.5em; margin: 8px 0; }
+
+/* Nav */
+.nav-bar {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+}
+.back-btn {
+  background: none; border: 1px solid #3a3a6a; color: var(--text);
+  padding: 6px 14px; border-radius: 16px; cursor: pointer;
+  font-size: 0.9em;
+}
+.back-btn:hover { background: #1a1a4e; }
+
+/* QR Modal */
+.qr-modal { text-align: center; }
+.qr-modal canvas { margin: 16px auto; display: block; }
+.share-url {
+  background: #1a1a3e; padding: 8px 12px; border-radius: 8px;
+  font-size: 0.8em; word-break: break-all; margin: 8px 0;
+}
+.copy-btn { margin-top: 8px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--accent); color: #fff; padding: 10px 24px;
+  border-radius: 20px; font-weight: 600; z-index: 300;
+  animation: fadeInUp 0.3s, fadeOut 0.3s 1.7s forwards;
+}
+@keyframes fadeInUp { from { opacity: 0; transform: translate(-50%, 20px); } }
+@keyframes fadeOut { to { opacity: 0; } }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container" id="app">
+  <!-- Header -->
+  <div class="header">
+    <h1>📐 高数证明大师</h1>
+    <div class="sub">第一章 · 函数与极限 — 第七章 · 微分方程</div>
+    <div class="star-bar">
+      <span class="star-icon">⭐</span>
+      <span id="totalStars">0</span>
+      <button class="btn btn-sm btn-accent" onclick="showQR()" style="margin-left:12px">📱 分享</button>
+    </div>
+  </div>
+
+  <!-- Dynamic content area -->
+  <div id="content"></div>
+</div>
+
+<!-- QR Modal -->
+<div id="qrModal" class="modal-overlay hidden">
+  <div class="modal qr-modal">
+    <h3>📱 扫码分享</h3>
+    <p style="font-size:0.85em;color:var(--muted)">扫描二维码即可在手机上打开此游戏</p>
+    <div id="qrcode"></div>
+    <div class="share-url" id="shareUrl"></div>
+    <button class="btn btn-accent copy-btn" onclick="copyShareUrl()">📋 复制链接</button>
+    <button class="btn btn-sm" onclick="closeQR()" style="margin-top:8px">关闭</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+// ==================== 全局状态 ====================
+const G = {
+  stars: 0,
+  currentView: 'chapters', // chapters | theorems | game
+  currentChapter: null,
+  currentTheoremId: null,
+  completedTheorems: {},
+  theoremScores: {}, // theoremId: starsEarned (0-3)
+  unlockStepsLeft: {},
+  quizAnswered: {}, // quizId: true 防止重复
+  dragItems: [], // 当前排列的步骤
+};
+
+// 从 localStorage 加载
+function loadProgress() {
+  try {
+    const d = JSON.parse(localStorage.getItem('mathmaster_progress'));
+    if (d) {
+      G.stars = d.stars || 0;
+      G.completedTheorems = d.completedTheorems || {};
+      G.theoremScores = d.theoremScores || {};
+      G.unlockStepsLeft = d.unlockStepsLeft || {};
+      G.quizAnswered = d.quizAnswered || {};
+    }
+  } catch(e) {}
+}
+function saveProgress() {
+  localStorage.setItem('mathmaster_progress', JSON.stringify({
+    stars: G.stars, completedTheorems: G.completedTheorems,
+    theoremScores: G.theoremScores, unlockStepsLeft: G.unlockStepsLeft,
+    quizAnswered: G.quizAnswered
+  }));
+}
+
+// ==================== 渲染引擎 ====================
+const kaTeXOpts = { throwOnError: false, displayMode: false };
+function renderMath(el, text) {
+  if (!text) return;
+  try {
+    katex.render(text.replace(/\$/g, ''), el, kaTeXOpts);
+  } catch(e) {
+    el.textContent = text;
+  }
+}
+function renderMixedText(el, text) {
+  if (!text) return;
+  // 检查是否包含 $...$ 界定符（题库题目格式）
+  if (text.includes('$')) {
+    const parts = text.split(/(\$[^$]+\$)/g);
+    el.innerHTML = '';
+    parts.forEach(part => {
+      if (part.startsWith('$') && part.endsWith('$')) {
+        const span = document.createElement('span');
+        try {
+          katex.render(part.slice(1, -1), span, kaTeXOpts);
+        } catch(e) {
+          span.textContent = part;
+        }
+        el.appendChild(span);
+      } else if (part.trim()) {
+        el.appendChild(document.createTextNode(part));
+      }
+    });
+  } else {
+    // 定理数据：纯LaTeX，尝试渲染，失败则显示原文
+    try {
+      katex.render(text, el, { throwOnError: false, displayMode: false, strict: false });
+    } catch(e) {
+      el.textContent = text;
+    }
+  }
+}
+
+// ==================== 章节数据 ====================
+const CHAPTERS = [
+  { id: 1, name: '函数与极限', desc: '极限计算·连续性·无穷小', icon: '🔢' },
+  { id: 2, name: '导数与微分', desc: '求导法则·隐函数·高阶导数', icon: '📈' },
+  { id: 3, name: '微分中值定理', desc: '罗尔·拉格朗日·柯西·洛必达', icon: '🎯' },
+  { id: 4, name: '不定积分', desc: '换元法·分部积分·有理函数', icon: '∫' },
+  { id: 5, name: '定积分', desc: 'N-L公式·换元·反常积分', icon: '📐' },
+  { id: 6, name: '定积分应用', desc: '面积·体积·弧长', icon: '📏' },
+  { id: 7, name: '微分方程', desc: '一阶·二阶·线性方程', icon: '⚡' },
+];
+
+function getChapterProgress(chId) {
+  const thms = THEOREMS.filter(t => t.chapter === chId);
+  const done = thms.filter(t => G.completedTheorems[t.id]).length;
+  return { done, total: thms.length };
+}
+
+// ==================== 视图渲染 ====================
+function renderChapters() {
+  G.currentView = 'chapters';
+  const content = document.getElementById('content');
+  let html = '<div class="chapter-grid">';
+  CHAPTERS.forEach(ch => {
+    const p = getChapterProgress(ch.id);
+    html += `
+      <div class="chapter-card" onclick="openChapter(${ch.id})">
+        <div class="ch-num">${ch.icon}</div>
+        <h3>第${ch.id}章</h3>
+        <div>${ch.name}</div>
+        <div class="ch-desc">${ch.desc}</div>
+        <div class="ch-progress">${p.done}/${p.total} 已完成</div>
+      </div>`;
+  });
+  html += '</div>';
+  content.innerHTML = html;
+}
+
+function openChapter(chId) {
+  G.currentChapter = chId;
+  G.currentView = 'theorems';
+  const ch = CHAPTERS.find(c => c.id === chId);
+  const thms = THEOREMS.filter(t => t.chapter === chId);
+  const content = document.getElementById('content');
+  let html = `
+    <div class="nav-bar">
+      <button class="back-btn" onclick="renderChapters()">← 返回章节</button>
+      <span style="font-weight:700">${ch.icon} 第${chId}章 · ${ch.name}</span>
+    </div>
+    <div class="theorem-list">`;
+  thms.forEach(t => {
+    const done = G.completedTheorems[t.id];
+    const cls = done ? 'completed' : '';
+    const savedStars = G.theoremScores[t.id] || 0;
+    const starsStr = done ? '⭐'.repeat(Math.max(1, savedStars)) : '🔒';
+    const left = G.unlockStepsLeft[t.id];
+    const leftInfo = done ? '' : (left !== undefined && left > 0 ? ` | 还需解锁${left}步` : (left === 0 ? ' | 已全部解锁' : ''));
+    html += `
+      <div class="theorem-item ${cls}" onclick="startGame('${t.id}')">
+        <div class="th-name">${t.name}</div>
+        <div class="th-statement">${t.statement.replace(/\$/g,'').substring(0,60)}...</div>
+        <div class="th-stars">${starsStr} ${done ? '(已通过)' : ''}${leftInfo}</div>
+      </div>`;
+  });
+  html += '</div>';
+  content.innerHTML = html;
+}
+
+// ==================== 游戏核心 ====================
+function startGame(thmId) {
+  G.currentTheoremId = parseInt(thmId);
+  G.currentView = 'game';
+  const thm = THEOREMS.find(t => t.id === parseInt(thmId));
+  if (!thm) return;
+
+  // 初始化解锁状态
+  if (!(thmId in G.unlockStepsLeft)) {
+    G.unlockStepsLeft[thmId] = thm.proofSteps.length; // 默认全部锁定
+  }
+
+  // 生成乱序的步骤
+  const indices = thm.proofSteps.map((_, i) => i);
+  shuffle(indices);
+  G.dragItems = indices;
+
+  renderGamePanel(thm);
+}
+
+function renderGamePanel(thm) {
+  const content = document.getElementById('content');
+  const left = G.unlockStepsLeft[thm.id] || 0;
+  const done = G.completedTheorems[thm.id];
+  const ch = CHAPTERS.find(c => c.id === thm.chapter);
+
+  let html = `
+    <div class="nav-bar">
+      <button class="back-btn" onclick="openChapter(${thm.chapter})">← 返回</button>
+      <span>第${thm.chapter}章 · ${thm.name}</span>
+    </div>
+    <div class="game-panel">
+      <h2>🧩 ${thm.name}</h2>
+      <div class="statement-box" id="statementBox"></div>
+      <div class="resource-bar">
+        <div class="stars-display">⭐ ${G.stars}</div>
+        <div class="unlock-cost">
+          ${done ? '✅ 已通过 (' + '⭐'.repeat(Math.max(1, G.theoremScores[thm.id]||0)) + ')' :
+            (left > 0 ? `🔒 ${left}步待解锁 | 答对1题解锁1步` : '✅ 全部已解锁 | 拖拽排列后提交')}
+        </div>
+        <button class="btn btn-gold btn-sm" onclick="earnStar('${thm.id}')" ${(!done && left > 0) ? '' : 'disabled'}>
+          ${done ? '已通过' : '📝 答题赚⭐'}
+        </button>
+      </div>
+      <div class="drag-area" id="dragArea"></div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-accent" onclick="checkProof('${thm.id}')" ${(left > 0 || done) ? 'disabled' : ''}>
+          ✅ 提交排列
+        </button>
+        <button class="btn btn-sm" onclick="resetDrag('${thm.id}')">🔄 重新排列</button>
+        <button class="btn btn-sm" onclick="autoUnlockAll('${thm.id}')" ${left <= 0 || done ? 'disabled' : ''}>
+          💰 全部解锁(${left}⭐)
+        </button>
+      </div>
+    </div>`;
+
+  content.innerHTML = html;
+
+  // 渲染定理陈述
+  const stmtBox = document.getElementById('statementBox');
+  renderMixedText(stmtBox, thm.statement);
+
+  // 渲染拖拽区域
+  renderDragArea(thm);
+
+  // KaTeX重新渲染可能延迟
+  setTimeout(() => {
+    if (document.getElementById('statementBox')) {
+      renderMixedText(document.getElementById('statementBox'), thm.statement);
+    }
+  }, 100);
+}
+
+function renderDragArea(thm) {
+  const area = document.getElementById('dragArea');
+  if (!area) return;
+  const left = G.unlockStepsLeft[thm.id] || 0;
+  area.innerHTML = '';
+
+  G.dragItems.forEach((origIdx, pos) => {
+    const step = thm.proofSteps[origIdx];
+    const isLocked = pos >= (thm.proofSteps.length - left);
+    const div = document.createElement('div');
+    div.className = 'drag-item';
+    div.draggable = !isLocked && !G.completedTheorems[thm.id];
+    div.dataset.origIdx = origIdx;
+    div.dataset.pos = pos;
+
+    const num = document.createElement('span');
+    num.className = 'drag-num';
+    num.textContent = isLocked ? '🔒' : (pos + 1);
+    div.appendChild(num);
+
+    const textSpan = document.createElement('span');
+    if (isLocked) {
+      textSpan.textContent = '??? （答题解锁此步骤）';
+      textSpan.style.color = 'var(--muted)';
+      textSpan.style.fontStyle = 'italic';
+    } else {
+      renderMixedText(textSpan, step);
+    }
+    div.appendChild(textSpan);
+
+    // 拖拽事件
+    div.addEventListener('dragstart', handleDragStart);
+    div.addEventListener('dragover', handleDragOver);
+    div.addEventListener('drop', handleDrop);
+    div.addEventListener('dragend', handleDragEnd);
+
+    area.appendChild(div);
+  });
+}
+
+// ==================== 拖拽逻辑 ====================
+let dragSourcePos = null;
+
+function handleDragStart(e) {
+  dragSourcePos = parseInt(e.target.closest('.drag-item')?.dataset.pos);
+  e.target.closest('.drag-item').classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  e.target.closest('.drag-item')?.classList.add('drag-over');
+}
+
+function handleDragEnd(e) {
+  document.querySelectorAll('.drag-item').forEach(el => {
+    el.classList.remove('dragging', 'drag-over');
+  });
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  const targetEl = e.target.closest('.drag-item');
+  if (!targetEl) return;
+  const targetPos = parseInt(targetEl.dataset.pos);
+  if (dragSourcePos !== null && dragSourcePos !== targetPos) {
+    // 交换
+    const tmp = G.dragItems[dragSourcePos];
+    G.dragItems[dragSourcePos] = G.dragItems[targetPos];
+    G.dragItems[targetPos] = tmp;
+  }
+  dragSourcePos = null;
+  document.querySelectorAll('.drag-item').forEach(el => el.classList.remove('drag-over'));
+  renderDragArea(THEOREMS.find(t => t.id === G.currentTheoremId));
+}
+
+function resetDrag(thmId) {
+  thmId = parseInt(thmId);
+  const thm = THEOREMS.find(t => t.id === thmId);
+  shuffle(G.dragItems);
+  renderDragArea(thm);
+}
+
+// ==================== 证明验证 ====================
+function checkProof(thmId) {
+  thmId = parseInt(thmId);
+  const thm = THEOREMS.find(t => t.id === thmId);
+  if (!thm) return;
+  const correct = thm.correctOrder;
+
+  let allCorrect = true;
+  const items = document.querySelectorAll('.drag-item');
+
+  for (let i = 0; i < G.dragItems.length; i++) {
+    const item = items[i];
+    if (G.dragItems[i] === correct[i]) {
+      item.classList.add('correct');
+    } else {
+      item.classList.add('wrong');
+      allCorrect = false;
+    }
+  }
+
+  if (allCorrect) {
+    // 计算星星（正确率 + 完成奖励）
+    const starsEarned = 3; // 完全正确 = 3星
+    G.stars += starsEarned;
+    G.completedTheorems[thmId] = true;
+    G.theoremScores[thmId] = Math.max(G.theoremScores[thmId] || 0, starsEarned);
+    saveProgress();
+    updateStarsDisplay();
+    showResult(true, starsEarned);
+  } else {
+    setTimeout(() => {
+      items.forEach(el => el.classList.remove('wrong', 'correct'));
+    }, 800);
+  }
+}
+
+function showResult(success, starsEarned) {
+  const overlay = document.createElement('div');
+  overlay.className = 'result-overlay';
+  overlay.innerHTML = `
+    <div class="result-box">
+      <div class="big-emoji">${success ? '🎉' : '😞'}</div>
+      <h2>${success ? '证明成功！' : '顺序不对'}</h2>
+      ${success ? `<div class="result-stars">获得 ⭐×${starsEarned}</div>` : ''}
+      <p style="color:var(--muted);margin:8px 0">${success ? '你已掌握该定理的证明过程' : '请重新排列后再试'}</p>
+      <button class="btn btn-accent" onclick="this.closest('.result-overlay').remove();${success ? 'openChapter('+G.currentChapter+')' : ''}">
+        ${success ? '返回关卡列表' : '继续尝试'}
+      </button>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) overlay.remove();
+  });
+}
+
+// ==================== 答题赚星 ====================
+function earnStar(thmId) {
+  thmId = parseInt(thmId);
+  const thm = THEOREMS.find(t => t.id === thmId);
+  if (!thm) return;
+  const left = G.unlockStepsLeft[thmId] || 0;
+  if (left <= 0) return;
+
+  // 从该章节题库随机选题，排除已答过的
+  const pool = ALL_QUIZZES.filter(q => q.chapter === thm.chapter && !G.quizAnswered[q.id]);
+  if (pool.length === 0) {
+    showToast('该章节题目已全部完成！');
+    return;
+  }
+  const quiz = pool[Math.floor(Math.random() * pool.length)];
+
+  showQuizModal(quiz, thmId);
+}
+
+function showQuizModal(quiz, thmId) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'quizModal';
+  const diffLabels = {1: '🟢 基础', 2: '🟡 进阶', 3: '🔴 竞赛'};
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>📝 答题解锁步骤 <span class="diff-badge diff-${quiz.difficulty}">${diffLabels[quiz.difficulty]}</span></h3>
+      <div class="question-text" id="quizQuestion"></div>
+      <div id="quizOptions"></div>
+      <div id="quizFeedback" style="margin-top:12px"></div>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  renderMixedText(document.getElementById('quizQuestion'), quiz.question);
+
+  const optDiv = document.getElementById('quizOptions');
+  quiz.options.forEach((opt, i) => {
+    const btn = document.createElement('div');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => handleQuizAnswer(quiz, thmId, opt, overlay));
+    optDiv.appendChild(btn);
+  });
+
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay && !overlay.dataset.answered) overlay.remove();
+  });
+}
+
+function handleQuizAnswer(quiz, thmId, selected, overlay) {
+  if (overlay.dataset.answered) return;
+  overlay.dataset.answered = 'true';
+
+  const isCorrect = selected === quiz.answer;
+  const btns = overlay.querySelectorAll('.option-btn');
+
+  btns.forEach(b => {
+    b.style.pointerEvents = 'none';
+    if (b.textContent === quiz.answer) b.classList.add('correct-answer');
+    if (b.textContent === selected && !isCorrect) b.classList.add('wrong-answer');
+  });
+
+  const fb = document.getElementById('quizFeedback');
+  if (isCorrect) {
+    const reward = quiz.difficulty; // 难度=奖励
+    G.stars += reward;
+    G.quizAnswered[quiz.id] = true;
+    // 解锁一步
+    if (G.unlockStepsLeft[thmId] > 0) {
+      G.unlockStepsLeft[thmId]--;
+    }
+    saveProgress();
+    updateStarsDisplay();
+    fb.innerHTML = `<div class="reward">✅ 正确！+${reward}⭐ | 已解锁1个步骤</div>
+      <div style="color:var(--muted);font-size:0.85em;margin-top:4px">${quiz.solution || ''}</div>
+      <button class="btn btn-accent btn-sm" style="margin-top:8px" onclick="closeQuizAndRefresh('${thmId}')">继续</button>`;
+
+    if (G.unlockStepsLeft[thmId] <= 0) {
+      fb.innerHTML += '<div style="color:var(--success);margin-top:4px">🎉 所有步骤已解锁，可以排列证明！</div>';
+    }
+  } else {
+    fb.innerHTML = `<div style="color:var(--danger)">❌ 回答错误</div>
+      <div style="color:var(--muted);font-size:0.85em;margin-top:4px">正确答案：${quiz.answer}</div>
+      <button class="btn btn-accent btn-sm" style="margin-top:8px" onclick="closeQuizAndRefresh('${thmId}')">继续</button>`;
+  }
+}
+
+function closeQuizAndRefresh(thmId) {
+  thmId = parseInt(thmId);
+  const overlay = document.getElementById('quizModal');
+  if (overlay) overlay.remove();
+  const thm = THEOREMS.find(t => t.id === thmId);
+  if (thm) renderGamePanel(thm);
+}
+
+function autoUnlockAll(thmId) {
+  thmId = parseInt(thmId);
+  const left = G.unlockStepsLeft[thmId] || 0;
+  if (left <= 0) return;
+  if (G.stars < left) {
+    showToast(`⭐不足！需要${left}⭐，当前${G.stars}⭐`);
+    return;
+  }
+  G.stars -= left;
+  G.unlockStepsLeft[thmId] = 0;
+  saveProgress();
+  updateStarsDisplay();
+  const thm = THEOREMS.find(t => t.id === thmId);
+  if (thm) renderGamePanel(thm);
+  showToast(`已解锁全部${left}步！`);
+}
+
+// ==================== QR分享 ====================
+function showQR() {
+  document.getElementById('qrModal').classList.remove('hidden');
+  const url = window.location.href;
+  document.getElementById('shareUrl').textContent = url;
+  document.getElementById('qrcode').innerHTML = '';
+  if (typeof QRCode !== 'undefined') {
+    new QRCode(document.getElementById('qrcode'), {
+      text: url, width: 200, height: 200,
+      colorDark: '#6c5ce7', colorLight: '#ffffff'
+    });
+  }
+}
+
+function closeQR() {
+  document.getElementById('qrModal').classList.add('hidden');
+}
+
+function copyShareUrl() {
+  navigator.clipboard.writeText(window.location.href).then(() => {
+    showToast('链接已复制！');
+  }).catch(() => showToast('复制失败，请手动复制'));
+}
+
+// ==================== 工具函数 ====================
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function updateStarsDisplay() {
+  document.getElementById('totalStars').textContent = G.stars;
+}
+
+function showToast(msg) {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2000);
+}
+
+// ==================== 初始化 ====================
+loadProgress();
+updateStarsDisplay();
+
+// 点击模态框外部关闭
+document.getElementById('qrModal').addEventListener('click', function(e) {
+  if (e.target === this) closeQR();
+});
+
+// ==================== 数据占位 ====================
+// 定理数据将由 agent-1 生成后注入
+let THEOREMS = [{"id": 1, "name": "极限四则运算法则", "chapter": 1, "statement": "若 \\lim_{x \\to x_0} f(x) = A,\\ \\lim_{x \\to x_0} g(x) = B，则\\\\ \\lim_{x \\to x_0}[f(x) \\pm g(x)] = A \\pm B,\\quad \\lim_{x \\to x_0}[f(x) \\cdot g(x)] = A \\cdot B,\\quad \\lim_{x \\to x_0}\\frac{f(x)}{g(x)} = \\frac{A}{B}\\ (B \\neq 0)", "proofSteps": ["由极限定义，对任意 \\varepsilon > 0，存在 \\delta_1 > 0，使得当 0 < |x - x_0| < \\delta_1 时，|f(x) - A| < \\frac{\\varepsilon}{2}", "同理，存在 \\delta_2 > 0，使得当 0 < |x - x_0| < \\delta_2 时，|g(x) - B| < \\frac{\\varepsilon}{2}", "取 \\delta = \\min\\{\\delta_1, \\delta_2\\}，则当 0 < |x - x_0| < \\delta 时，两不等式同时成立", "对于加法：|[f(x) + g(x)] - (A + B)| \\leq |f(x) - A| + |g(x) - B| < \\frac{\\varepsilon}{2} + \\frac{\\varepsilon}{2} = \\varepsilon", "对于乘法：|f(x)g(x) - AB| = |f(x)g(x) - f(x)B + f(x)B - AB| \\leq |f(x)||g(x) - B| + |B||f(x) - A|，利用有界性可得证", "对于除法：由于 B \\neq 0，由保号性存在邻域使 |g(x)| > \\frac{|B|}{2}，则 \\left|\\frac{f(x)}{g(x)} - \\frac{A}{B}\\right| = \\frac{|B(f(x)-A) - A(g(x)-B)|}{|g(x)B|}，可证"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 2, "name": "两个重要极限（第一个）", "chapter": 1, "statement": "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1", "proofSteps": ["考虑单位圆，设角 x（弧度制）满足 0 < x < \\frac{\\pi}{2}，作单位圆内接三角形和扇形", "由几何关系：\\sin x < x < \\tan x，即 \\sin x < x < \\frac{\\sin x}{\\cos x}", "除以 \\sin x > 0 得：1 < \\frac{x}{\\sin x} < \\frac{1}{\\cos x}", "取倒数得：\\cos x < \\frac{\\sin x}{x} < 1", "当 x \\to 0^+ 时，由夹逼定理，\\cos x \\to 1，故 \\frac{\\sin x}{x} \\to 1", "当 x \\to 0^- 时，令 t = -x > 0，\\frac{\\sin(-t)}{-t} = \\frac{-\\sin t}{-t} = \\frac{\\sin t}{t} \\to 1，故左右极限相等"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 3, "name": "两个重要极限（第二个）", "chapter": 1, "statement": "\\lim_{x \\to \\infty} \\left(1 + \\frac{1}{x}\\right)^x = e", "proofSteps": ["先证 \\lim_{n \\to \\infty} \\left(1 + \\frac{1}{n}\\right)^n = e，考虑数列 a_n = \\left(1 + \\frac{1}{n}\\right)^n", "用二项式展开：a_n = 1 + n \\cdot \\frac{1}{n} + \\frac{n(n-1)}{2!} \\cdot \\frac{1}{n^2} + \\cdots + \\frac{1}{n^n} = 2 + \\frac{1}{2!}\\left(1 - \\frac{1}{n}\\right) + \\cdots", "证明 a_n 单调递增且有上界（小于3），故极限存在，定义为 e", "对于 x \\to +\\infty，取 n = \\lfloor x \\rfloor，有 \\left(1 + \\frac{1}{n+1}\\right)^n < \\left(1 + \\frac{1}{x}\\right)^x < \\left(1 + \\frac{1}{n}\\right)^{n+1}", "两边取极限 n \\to \\infty，左端 \\to e，右端 \\to e，由夹逼定理得 \\lim_{x \\to +\\infty} \\left(1 + \\frac{1}{x}\\right)^x = e", "对于 x \\to -\\infty，令 t = -x \\to +\\infty，\\left(1 + \\frac{1}{x}\\right)^x = \\left(1 - \\frac{1}{t}\\right)^{-t} = \\left[\\left(1 - \\frac{1}{t}\\right)^{-t}\\right] \\to e"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 4, "name": "等价无穷小替换定理", "chapter": 1, "statement": "若 x \\to x_0 时 \\alpha(x) \\sim \\alpha_1(x),\\ \\beta(x) \\sim \\beta_1(x)，且 \\lim_{x \\to x_0} \\frac{\\alpha_1(x)}{\\beta_1(x)} 存在，则 \\lim_{x \\to x_0} \\frac{\\alpha(x)}{\\beta(x)} = \\lim_{x \\to x_0} \\frac{\\alpha_1(x)}{\\beta_1(x)}", "proofSteps": ["由等价无穷小定义：\\lim_{x \\to x_0} \\frac{\\alpha(x)}{\\alpha_1(x)} = 1，\\lim_{x \\to x_0} \\frac{\\beta_1(x)}{\\beta(x)} = 1", "将原极限变形：\\frac{\\alpha(x)}{\\beta(x)} = \\frac{\\alpha(x)}{\\alpha_1(x)} \\cdot \\frac{\\alpha_1(x)}{\\beta_1(x)} \\cdot \\frac{\\beta_1(x)}{\\beta(x)}", "由极限乘法法则：\\lim \\frac{\\alpha}{\\beta} = \\lim \\frac{\\alpha}{\\alpha_1} \\cdot \\lim \\frac{\\alpha_1}{\\beta_1} \\cdot \\lim \\frac{\\beta_1}{\\beta}", "代入已知极限值：1 \\cdot \\lim \\frac{\\alpha_1}{\\beta_1} \\cdot 1 = \\lim \\frac{\\alpha_1}{\\beta_1}", "该定理说明在乘除运算中，可将无穷小替换为其等价形式而不改变极限值"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 5, "name": "闭区间连续函数性质（介值定理）", "chapter": 1, "statement": "设 f(x) 在 [a, b] 上连续，且 f(a) \\neq f(b)，则对介于 f(a) 与 f(b) 之间的任意实数 \\mu，存在 \\xi \\in (a, b) 使得 f(\\xi) = \\mu", "proofSteps": ["不妨设 f(a) < \\mu < f(b)，构造辅助函数 F(x) = f(x) - \\mu", "则 F(x) 在 [a, b] 上连续，且 F(a) = f(a) - \\mu < 0，F(b) = f(b) - \\mu > 0", "应用零点定理：若连续函数在区间端点异号，则存在 \\xi \\in (a, b) 使 F(\\xi) = 0", "即 f(\\xi) - \\mu = 0，故 f(\\xi) = \\mu", "零点定理可通过二分法构造证明：取中点 c = \\frac{a+b}{2}，若 F(c)=0 则得证", "否则 F(c) 与 F(a) 或 F(b) 同号，取代其中一个端点继续对半区间重复，得到区间套，由区间套定理得证"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 6, "name": "导数定义与可导充要条件", "chapter": 2, "statement": "f(x) 在 x_0 处可导 \\iff f'_-(x_0) = f'_+(x_0)，其中 f'(x_0) = \\lim_{\\Delta x \\to 0} \\frac{f(x_0 + \\Delta x) - f(x_0)}{\\Delta x}", "proofSteps": ["由导数定义：f'(x_0) = \\lim_{\\Delta x \\to 0} \\frac{f(x_0 + \\Delta x) - f(x_0)}{\\Delta x}", "左导数：f'_-(x_0) = \\lim_{\\Delta x \\to 0^-} \\frac{f(x_0 + \\Delta x) - f(x_0)}{\\Delta x}", "右导数：f'_+(x_0) = \\lim_{\\Delta x \\to 0^+} \\frac{f(x_0 + \\Delta x) - f(x_0)}{\\Delta x}", "由极限存在的充要条件：\\lim_{\\Delta x \\to 0} 存在 \\iff 左右极限存在且相等", "故 f'(x_0) 存在 \\iff f'_-(x_0) = f'_+(x_0)，证毕"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 7, "name": "四则求导法则（乘积）", "chapter": 2, "statement": "若 u(x), v(x) 在 x 处可导，则 (u \\cdot v)' = u' \\cdot v + u \\cdot v'", "proofSteps": ["由导数定义：(uv)' = \\lim_{\\Delta x \\to 0} \\frac{u(x+\\Delta x)v(x+\\Delta x) - u(x)v(x)}{\\Delta x}", "分子加减 u(x+\\Delta x)v(x)：= \\lim \\frac{u(x+\\Delta x)v(x+\\Delta x) - u(x+\\Delta x)v(x) + u(x+\\Delta x)v(x) - u(x)v(x)}{\\Delta x}", "拆分为两部分：= \\lim \\left[u(x+\\Delta x) \\cdot \\frac{v(x+\\Delta x)-v(x)}{\\Delta x} + v(x) \\cdot \\frac{u(x+\\Delta x)-u(x)}{\\Delta x}\\right]", "由可导性，\\frac{u(x+\\Delta x)-u(x)}{\\Delta x} \\to u'(x)，\\frac{v(x+\\Delta x)-v(x)}{\\Delta x} \\to v'(x)", "由可导必连续，u(x+\\Delta x) \\to u(x)，代入得 (uv)' = u \\cdot v' + v \\cdot u'", "即 (uv)' = u'v + uv'，证毕"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 8, "name": "反函数求导法则", "chapter": 2, "statement": "设 y = f(x) 在 x_0 处可导且 f'(x_0) \\neq 0，其反函数 x = f^{-1}(y) 在 y_0 = f(x_0) 处可导，且 (f^{-1})'(y_0) = \\frac{1}{f'(x_0)}", "proofSteps": ["设反函数为 x = \\varphi(y) = f^{-1}(y)，则 \\varphi(y_0) = x_0", "由反函数关系：f(\\varphi(y)) = y，两边对 y 求导", "左端由链式法则：f'(\\varphi(y)) \\cdot \\varphi'(y) = 1", "在 y = y_0 处：f'(x_0) \\cdot \\varphi'(y_0) = 1", "由条件 f'(x_0) \\neq 0，得 \\varphi'(y_0) = \\frac{1}{f'(x_0)}", "即 (f^{-1})'(y_0) = \\frac{1}{f'(x_0)}，证毕"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 9, "name": "复合函数链式法则", "chapter": 2, "statement": "若 y = f(u) 在 u_0 处可导，u = g(x) 在 x_0 处可导且 u_0 = g(x_0)，则 y = f(g(x)) 在 x_0 处可导，且 \\frac{dy}{dx} = \\frac{dy}{du} \\cdot \\frac{du}{dx}", "proofSteps": ["由导数定义：\\frac{dy}{dx} = \\lim_{\\Delta x \\to 0} \\frac{f(g(x_0+\\Delta x)) - f(g(x_0))}{\\Delta x}", "令 \\Delta u = g(x_0+\\Delta x) - g(x_0)，则 g(x_0+\\Delta x) = u_0 + \\Delta u", "原式 = \\lim_{\\Delta x \\to 0} \\frac{f(u_0+\\Delta u) - f(u_0)}{\\Delta x} = \\lim_{\\Delta x \\to 0} \\left[\\frac{f(u_0+\\Delta u) - f(u_0)}{\\Delta u} \\cdot \\frac{\\Delta u}{\\Delta x}\\right]", "当 \\Delta x \\to 0 时，由 g 连续知 \\Delta u \\to 0，且 \\frac{\\Delta u}{\\Delta x} \\to g'(x_0)", "而 \\frac{f(u_0+\\Delta u) - f(u_0)}{\\Delta u} \\to f'(u_0)，由极限乘法法则得 \\frac{dy}{dx} = f'(u_0) \\cdot g'(x_0)", "即 \\frac{dy}{dx} = \\frac{dy}{du} \\cdot \\frac{du}{dx}，证毕"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 10, "name": "隐函数求导法则", "chapter": 2, "statement": "设方程 F(x, y) = 0 确定隐函数 y = y(x)，且 F_y \\neq 0，则 \\frac{dy}{dx} = -\\frac{F_x}{F_y}", "proofSteps": ["由隐函数关系：F(x, y(x)) = 0 对 x 恒成立", "两边对 x 求全导数，运用链式法则：\\frac{\\partial F}{\\partial x} + \\frac{\\partial F}{\\partial y} \\cdot \\frac{dy}{dx} = 0", "移项得：\\frac{\\partial F}{\\partial y} \\cdot \\frac{dy}{dx} = -\\frac{\\partial F}{\\partial x}", "由条件 F_y \\neq 0，可除过去：\\frac{dy}{dx} = -\\frac{\\partial F / \\partial x}{\\partial F / \\partial y}", "即 \\frac{dy}{dx} = -\\frac{F_x}{F_y}，此即隐函数求导公式"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 11, "name": "高阶导数Leibniz公式", "chapter": 2, "statement": "若 u(x), v(x) 均 n 阶可导，则 (uv)^{(n)} = \\sum_{k=0}^{n} \\binom{n}{k} u^{(n-k)} v^{(k)}", "proofSteps": ["用数学归纳法证明。当 n = 1 时：(uv)' = u'v + uv' = \\binom{1}{0}u^{(1)}v^{(0)} + \\binom{1}{1}u^{(0)}v^{(1)}，成立", "假设 n = m 时成立：(uv)^{(m)} = \\sum_{k=0}^{m} \\binom{m}{k} u^{(m-k)} v^{(k)}", "再对 x 求导一次：(uv)^{(m+1)} = \\sum_{k=0}^{m} \\binom{m}{k} \\left[u^{(m-k+1)} v^{(k)} + u^{(m-k)} v^{(k+1)}\\right]", "将第二项下标平移 k \\to k-1：\\sum_{k=0}^{m} \\binom{m}{k} u^{(m-k)} v^{(k+1)} = \\sum_{k=1}^{m+1} \\binom{m}{k-1} u^{(m-(k-1))} v^{(k)}", "合并同类项：u^{(m-k+1)}v^{(k)} 的系数为 \\binom{m}{k} + \\binom{m}{k-1} = \\binom{m+1}{k}（Pascal恒等式）", "故 (uv)^{(m+1)} = \\sum_{k=0}^{m+1} \\binom{m+1}{k} u^{(m+1-k)} v^{(k)}，由归纳法原理，公式对所有 n 成立"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 12, "name": "费马引理", "chapter": 3, "statement": "设 f(x) 在 x_0 的某邻域内有定义，且在 x_0 处可导并取得极值，则 f'(x_0) = 0", "proofSteps": ["不妨设 f(x) 在 x_0 处取得极大值，则存在 \\delta > 0 使得当 |x - x_0| < \\delta 时 f(x) \\leq f(x_0)", "对于右导数：f'_+(x_0) = \\lim_{x \\to x_0^+} \\frac{f(x) - f(x_0)}{x - x_0}，由于 x > x_0，分子 \\leq 0，分母 > 0，故 f'_+(x_0) \\leq 0", "对于左导数：f'_-(x_0) = \\lim_{x \\to x_0^-} \\frac{f(x) - f(x_0)}{x - x_0}，由于 x < x_0，分子 \\leq 0，分母 < 0，故 f'_-(x_0) \\geq 0", "因为 f(x) 在 x_0 处可导，所以 f'_+(x_0) = f'_-(x_0) = f'(x_0)", "同时满足 f'(x_0) \\leq 0 和 f'(x_0) \\geq 0，故 f'(x_0) = 0，证毕"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 13, "name": "罗尔定理", "chapter": 3, "statement": "设 f(x) 在 [a, b] 上连续，在 (a, b) 内可导，且 f(a) = f(b)，则存在 \\xi \\in (a, b) 使得 f'(\\xi) = 0", "proofSteps": ["由闭区间连续函数性质，f(x) 在 [a, b] 上必有最大值 M 和最小值 m", "若 M = m，则 f(x) 为常数，f'(x) \\equiv 0，任意 \\xi \\in (a, b) 均满足结论", "若 M > m，由于 f(a) = f(b)，至少有一个极值在 (a, b) 内取到，设此极值点为 \\xi", "则 f(\\xi) 为极大值或极小值，且 \\xi \\in (a, b)", "由费马引理，在极值点 \\xi 处 f'(\\xi) = 0，证毕"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 14, "name": "拉格朗日中值定理", "chapter": 3, "statement": "设 f(x) 在 [a, b] 上连续，在 (a, b) 内可导，则存在 \\xi \\in (a, b) 使得 f' (\\xi) = \\frac{f(b) - f(a)}{b - a}", "proofSteps": ["构造辅助函数 F(x) = f(x) - f(a) - \\frac{f(b) - f(a)}{b - a}(x - a)", "验证 F(x) 在 [a, b] 上连续，在 (a, b) 内可导", "计算端点：F(a) = f(a) - f(a) - 0 = 0，F(b) = f(b) - f(a) - \\frac{f(b)-f(a)}{b-a}(b-a) = 0", "故 F(a) = F(b)，F(x) 满足罗尔定理条件", "由罗尔定理，存在 \\xi \\in (a, b) 使 F'(\\xi) = 0", "而 F'(x) = f'(x) - \\frac{f(b) - f(a)}{b - a}，代入得 f'(\\xi) = \\frac{f(b) - f(a)}{b - a}，证毕"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 15, "name": "柯西中值定理", "chapter": 3, "statement": "设 f(x), g(x) 在 [a, b] 上连续，在 (a, b) 内可导，且 g'(x) \\neq 0，则存在 \\xi \\in (a, b) 使得 \\frac{f(b) - f(a)}{g(b) - g(a)} = \\frac{f'(\\xi)}{g'(\\xi)}", "proofSteps": ["由条件 g'(x) \\neq 0 和罗尔定理知 g(b) \\neq g(a)，分母不为零", "构造辅助函数 F(x) = f(x) - f(a) - \\frac{f(b) - f(a)}{g(b) - g(a)}[g(x) - g(a)]", "验证 F(x) 在 [a, b] 上连续，在 (a, b) 内可导", "计算端点：F(a) = 0，F(b) = f(b) - f(a) - \\frac{f(b)-f(a)}{g(b)-g(a)}[g(b)-g(a)] = 0", "由罗尔定理，存在 \\xi \\in (a, b) 使 F'(\\xi) = 0", "而 F'(x) = f'(x) - \\frac{f(b)-f(a)}{g(b)-g(a)}g'(x)，代入得 f'(\\xi) = \\frac{f(b)-f(a)}{g(b)-g(a)}g'(\\xi)，即证"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 16, "name": "洛必达法则（0/0型）", "chapter": 3, "statement": "设 \\lim_{x \\to a} f(x) = \\lim_{x \\to a} g(x) = 0，f, g 在 a 附近可导且 g'(x) \\neq 0，若 \\lim_{x \\to a} \\frac{f'(x)}{g'(x)} = L，则 \\lim_{x \\to a} \\frac{f(x)}{g(x)} = L", "proofSteps": ["补充定义 f(a) = g(a) = 0，使 f, g 在 a 处连续", "任取 x > a（x 充分接近 a），在 [a, x] 上对 f, g 应用柯西中值定理", "存在 \\xi \\in (a, x) 使得 \\frac{f(x) - f(a)}{g(x) - g(a)} = \\frac{f(x)}{g(x)} = \\frac{f'(\\xi)}{g'(\\xi)}", "当 x \\to a^+ 时，\\xi \\to a^+，故 \\lim_{x \\to a^+} \\frac{f(x)}{g(x)} = \\lim_{\\xi \\to a^+} \\frac{f'(\\xi)}{g'(\\xi)} = L", "同理可证左极限也为 L，故极限为 L"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 17, "name": "第一类换元积分法", "chapter": 4, "statement": "若 \\int f(u)\\,du = F(u) + C 且 u = \\varphi(x) 可微，则 \\int f(\\varphi(x))\\varphi'(x)\\,dx = F(\\varphi(x)) + C", "proofSteps": ["已知 \\int f(u)\\,du = F(u) + C，即 F'(u) = f(u)", "由复合函数链式法则：\\frac{d}{dx}F(\\varphi(x)) = F'(\\varphi(x)) \\cdot \\varphi'(x) = f(\\varphi(x)) \\cdot \\varphi'(x)", "两边取不定积分：\\int f(\\varphi(x)) \\varphi'(x)\\,dx = F(\\varphi(x)) + C", "此即第一类换元积分公式，也称「凑微分法」", "核心技巧：将被积表达式凑成 f(\\varphi(x))\\,d\\varphi(x) 的形式"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 18, "name": "第二类换元积分法", "chapter": 4, "statement": "设 x = \\varphi(t) 单调可导且 \\varphi'(t) \\neq 0，若 \\int f(\\varphi(t))\\varphi'(t)\\,dt = G(t) + C，则 \\int f(x)\\,dx = G(\\varphi^{-1}(x)) + C", "proofSteps": ["由条件 x = \\varphi(t) 单调可导且 \\varphi'(t) \\neq 0，存在反函数 t = \\varphi^{-1}(x) 也可导", "对 G(\\varphi^{-1}(x)) 求导：\\frac{d}{dx}G(\\varphi^{-1}(x)) = G'(\\varphi^{-1}(x)) \\cdot (\\varphi^{-1})'(x)", "由反函数求导法则：(\\varphi^{-1})'(x) = \\frac{1}{\\varphi'(t)}，其中 t = \\varphi^{-1}(x)", "而 G'(t) = f(\\varphi(t))\\varphi'(t)，代入得导数 = f(\\varphi(t))\\varphi'(t) \\cdot \\frac{1}{\\varphi'(t)} = f(\\varphi(t)) = f(x)", "故 \\int f(x)\\,dx = G(\\varphi^{-1}(x)) + C，证毕"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 19, "name": "分部积分法", "chapter": 4, "statement": "若 u(x), v(x) 可导，则 \\int u\\,dv = uv - \\int v\\,du，或 \\int uv'\\,dx = uv - \\int u'v\\,dx", "proofSteps": ["由乘积求导公式：(uv)' = u'v + uv'", "移项得：uv' = (uv)' - u'v", "两边积分：\\int uv'\\,dx = \\int (uv)'\\,dx - \\int u'v\\,dx", "即 \\int uv'\\,dx = uv - \\int u'v\\,dx", "写成微分形式：\\int u\\,dv = uv - \\int v\\,du", "分部积分法将一种积分转化为另一种积分，选取 u, dv 是关键"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 20, "name": "有理函数积分法", "chapter": 4, "statement": "任何有理真分式 \\frac{P(x)}{Q(x)} 可分解为部分分式之和：\\frac{A}{(x-a)^k}、\\frac{Bx+C}{(x^2+px+q)^m} 等形式，各项均可积", "proofSteps": ["由代数学基本定理，分母 Q(x) 在实数域上可分解为一次因式和不可约二次因式的乘积", "根据部分分式分解定理，有理真分式可唯一分解为：\\sum \\frac{A_i}{(x-a)^i} + \\sum \\frac{B_j x + C_j}{(x^2+px+q)^j}", "对于 \\frac{A}{(x-a)^k} 型：\\int \\frac{A}{(x-a)^k}\\,dx = \\frac{A}{1-k}(x-a)^{1-k} + C（k \\neq 1），或 A\\ln|x-a| + C（k=1）", "对于 \\frac{Bx+C}{x^2+px+q} 型：配方为 \\frac{Bx+C}{(x+\\frac{p}{2})^2 + a^2}，拆分为 \\frac{\\text{分子导数部分}}{分母} + \\frac{\\text{常数}}{分母}", "分子导数部分积分为 \\ln(x^2+px+q)，常数部分积分为 \\arctan 形式", "对于 m > 1 的不可约二次因式，通过递推公式逐步降次求解"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 21, "name": "三角函数有理式积分", "chapter": 4, "statement": "对于 \\int R(\\sin x, \\cos x)\\,dx（R 为有理函数），万能代换 t = \\tan\\frac{x}{2} 可将其化为有理函数积分", "proofSteps": ["令 t = \\tan\\frac{x}{2}，则 x = 2\\arctan t，dx = \\frac{2}{1+t^2}\\,dt", "由半角公式：\\sin x = \\frac{2t}{1+t^2}，\\cos x = \\frac{1-t^2}{1+t^2}", "代入原积分：\\int R(\\sin x, \\cos x)\\,dx = \\int R\\left(\\frac{2t}{1+t^2}, \\frac{1-t^2}{1+t^2}\\right) \\cdot \\frac{2}{1+t^2}\\,dt", "被积函数化为 t 的有理函数，可用有理函数积分法求解", "特殊情况下可用更简便的代换：若 R(-\\sin x, \\cos x) = -R(\\sin x, \\cos x) 则令 t = \\cos x；若 R(\\sin x, -\\cos x) = -R(\\sin x, \\cos x) 则令 t = \\sin x"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 22, "name": "定积分定义（黎曼和）", "chapter": 5, "statement": "\\int_a^b f(x)\\,dx = \\lim_{\\lambda \\to 0} \\sum_{i=1}^{n} f(\\xi_i) \\Delta x_i，其中 \\lambda = \\max\\{\\Delta x_i\\}", "proofSteps": ["将区间 [a, b] 任意分割为 n 个子区间：a = x_0 < x_1 < \\cdots < x_n = b", "记 \\Delta x_i = x_i - x_{i-1}，在每个子区间 [x_{i-1}, x_i] 上任取一点 \\xi_i", "构造黎曼和：S_n = \\sum_{i=1}^{n} f(\\xi_i) \\Delta x_i", "当分割无限加密（\\lambda = \\max\\Delta x_i \\to 0）时，若黎曼和的极限存在且与分割方式和 \\xi_i 选取无关", "则称此极限值为 f(x) 在 [a, b] 上的定积分，记作 \\int_a^b f(x)\\,dx"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 23, "name": "牛顿-莱布尼茨公式", "chapter": 5, "statement": "若 F(x) 是 f(x) 在 [a, b] 上的一个原函数，则 \\int_a^b f(x)\\,dx = F(b) - F(a)", "proofSteps": ["定义积分上限函数 \\Phi(x) = \\int_a^x f(t)\\,dt，则 \\Phi(a) = 0，\\Phi(b) = \\int_a^b f(x)\\,dx", "证明 \\Phi'(x) = f(x)：\\Phi'(x) = \\lim_{\\Delta x \\to 0} \\frac{1}{\\Delta x} \\int_x^{x+\\Delta x} f(t)\\,dt = f(x)（由积分中值定理）", "故 \\Phi(x) 是 f(x) 的一个原函数，与 F(x) 相差常数：\\Phi(x) = F(x) + C", "代入 x = a：\\Phi(a) = 0 = F(a) + C，得 C = -F(a)", "代入 x = b：\\Phi(b) = \\int_a^b f(x)\\,dx = F(b) - F(a)，证毕"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 24, "name": "定积分换元法", "chapter": 5, "statement": "设 x = \\varphi(t) 在 [\\alpha, \\beta] 上有连续导数，\\varphi(\\alpha) = a, \\varphi(\\beta) = b，则 \\int_a^b f(x)\\,dx = \\int_\\alpha^\\beta f(\\varphi(t))\\varphi'(t)\\,dt", "proofSteps": ["设 F(x) 是 f(x) 的一个原函数，则 F'(x) = f(x)，且 \\int_a^b f(x)\\,dx = F(b) - F(a)", "由复合函数求导：\\frac{d}{dt}F(\\varphi(t)) = F'(\\varphi(t))\\varphi'(t) = f(\\varphi(t))\\varphi'(t)", "故 F(\\varphi(t)) 是 f(\\varphi(t))\\varphi'(t) 的原函数", "由牛顿-莱布尼茨公式：\\int_\\alpha^\\beta f(\\varphi(t))\\varphi'(t)\\,dt = F(\\varphi(\\beta)) - F(\\varphi(\\alpha)) = F(b) - F(a)", "即 \\int_a^b f(x)\\,dx = \\int_\\alpha^\\beta f(\\varphi(t))\\varphi'(t)\\,dt，证毕"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 25, "name": "定积分分部积分法", "chapter": 5, "statement": "若 u(x), v(x) 在 [a, b] 上有连续导数，则 \\int_a^b uv'\\,dx = [uv]_a^b - \\int_a^b u'v\\,dx", "proofSteps": ["由乘积求导公式：(uv)' = u'v + uv'", "在 [a, b] 上积分：\\int_a^b (uv)'\\,dx = \\int_a^b u'v\\,dx + \\int_a^b uv'\\,dx", "由牛顿-莱布尼茨公式：\\int_a^b (uv)'\\,dx = u(b)v(b) - u(a)v(a) = [uv]_a^b", "代入得：[uv]_a^b = \\int_a^b u'v\\,dx + \\int_a^b uv'\\,dx", "移项得：\\int_a^b uv'\\,dx = [uv]_a^b - \\int_a^b u'v\\,dx，证毕"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 26, "name": "反常积分审敛法", "chapter": 5, "statement": "对于反常积分 \\int_a^{+\\infty} f(x)\\,dx，若 \\lim_{x \\to +\\infty} x^p f(x) = L（0 \\leq L < +\\infty）且 p > 1，则积分收敛；若 p \\leq 1 且 L > 0，则积分发散", "proofSteps": ["考虑比较判别法的极限形式：设 f(x) \\geq 0，若 \\lim_{x \\to +\\infty} \\frac{f(x)}{g(x)} = L \\in (0, +\\infty)，则 \\int_a^{+\\infty} f 与 \\int_a^{+\\infty} g 同敛散", "取比较函数 g(x) = \\frac{1}{x^p}，已知 \\int_a^{+\\infty} \\frac{1}{x^p}\\,dx 当 p > 1 时收敛，当 p \\leq 1 时发散", "由条件 \\lim_{x \\to +\\infty} x^p f(x) = L 即 \\lim \\frac{f(x)}{1/x^p} = L", "若 L \\in (0, +\\infty)，则 f 与 1/x^p 同阶，敛散性相同：p > 1 收敛，p \\leq 1 发散", "若 L = 0 且 p > 1，则 f 比 1/x^p 更高阶无穷小，由比较判别法积分收敛"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 27, "name": "平面图形面积公式", "chapter": 6, "statement": "由曲线 y = f(x)（f(x) \\geq 0）、直线 x = a, x = b 及 x 轴围成曲边梯形的面积为 A = \\int_a^b f(x)\\,dx", "proofSteps": ["将 [a, b] 分成 n 个子区间，在第 i 个子区间 [x_{i-1}, x_i] 上，以小矩形面积近似", "取 \\xi_i \\in [x_{i-1}, x_i]，小矩形面积为 f(\\xi_i) \\Delta x_i", "总面积近似为黎曼和：A_n = \\sum_{i=1}^{n} f(\\xi_i) \\Delta x_i", "当分割无限加密（\\lambda \\to 0）时，取极限得精确面积", "由定积分定义：A = \\lim_{\\lambda \\to 0} \\sum f(\\xi_i) \\Delta x_i = \\int_a^b f(x)\\,dx", "若两曲线围成区域：A = \\int_a^b |f(x) - g(x)|\\,dx"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 28, "name": "旋转体体积（圆盘法）", "chapter": 6, "statement": "曲线 y = f(x)（f(x) \\geq 0）绕 x 轴旋转所得旋转体体积为 V = \\pi \\int_a^b [f(x)]^2\\,dx", "proofSteps": ["将 [a, b] 分割为 n 个子区间，任取 [x, x+\\Delta x] 子区间", "该微元绕 x 轴旋转得到厚度为 \\Delta x 的薄圆盘，半径为 f(x)", "圆盘体积微元：\\Delta V \\approx \\pi [f(x)]^2 \\Delta x", "对所有微元求和得近似体积：V_n = \\sum_{i=1}^{n} \\pi [f(\\xi_i)]^2 \\Delta x_i", "取极限 \\lambda \\to 0，由定积分定义：V = \\pi \\int_a^b [f(x)]^2\\,dx", "若为圆环（两曲线之间旋转）：V = \\pi \\int_a^b ([f(x)]^2 - [g(x)]^2)\\,dx"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 29, "name": "平面曲线弧长公式", "chapter": 6, "statement": "光滑曲线 y = f(x) 在 [a, b] 上的弧长为 s = \\int_a^b \\sqrt{1 + [f'(x)]^2}\\,dx", "proofSteps": ["在 [x, x+\\Delta x] 上，曲线微元弧长 \\Delta s \\approx \\sqrt{(\\Delta x)^2 + (\\Delta y)^2}", "由微分中值定理：\\Delta y = f'(\\xi) \\Delta x，其中 \\xi \\in (x, x+\\Delta x)", "故弧长微元：ds = \\sqrt{(dx)^2 + (dy)^2} = \\sqrt{1 + [f'(x)]^2}\\,dx", "对微元从 a 到 b 积分：s = \\int_a^b \\sqrt{1 + [f'(x)]^2}\\,dx", "参数方程形式：若 \\begin{cases} x = x(t) \\\\ y = y(t) \\end{cases}，则 s = \\int_\\alpha^\\beta \\sqrt{[x'(t)]^2 + [y'(t)]^2}\\,dt"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 30, "name": "旋转体侧面积", "chapter": 6, "statement": "曲线 y = f(x)（f(x) \\geq 0）绕 x 轴旋转所得旋转体的侧面积为 S = 2\\pi \\int_a^b f(x)\\sqrt{1 + [f'(x)]^2}\\,dx", "proofSteps": ["在 [x, x+\\Delta x] 上取弧微元，其长度为 ds = \\sqrt{1 + [f'(x)]^2}\\,dx", "该弧微元绕 x 轴旋转一周扫出圆台侧面（近似），平均半径为 f(x)", "微元侧面积：dS = 2\\pi f(x) \\cdot ds = 2\\pi f(x) \\sqrt{1 + [f'(x)]^2}\\,dx", "对微元从 a 到 b 积分：S = 2\\pi \\int_a^b f(x) \\sqrt{1 + [f'(x)]^2}\\,dx", "此即旋转体侧面积公式"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 31, "name": "可分离变量方程解法", "chapter": 7, "statement": "对于 \\frac{dy}{dx} = g(x)h(y)（h(y) \\neq 0），通解为 \\int \\frac{1}{h(y)}\\,dy = \\int g(x)\\,dx + C", "proofSteps": ["将方程重写为 \\frac{dy}{dx} = g(x)h(y)", "分离变量：将含 y 的项移到左边，含 x 的项移到右边：\\frac{1}{h(y)}\\,dy = g(x)\\,dx", "两边积分：\\int \\frac{1}{h(y)}\\,dy = \\int g(x)\\,dx + C", "此即一阶可分离变量方程的通解（隐式）", "如能解出 y，则得显式通解 y = y(x, C)"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 32, "name": "齐次方程解法", "chapter": 7, "statement": "对于 \\frac{dy}{dx} = f\\left(\\frac{y}{x}\\right)，令 u = \\frac{y}{x}，则化为可分离变量方程 \\frac{du}{f(u)-u} = \\frac{dx}{x}", "proofSteps": ["令 u = \\frac{y}{x}，则 y = ux", "两边对 x 求导：\\frac{dy}{dx} = u + x\\frac{du}{dx}", "代入原方程：u + x\\frac{du}{dx} = f(u)", "移项得：x\\frac{du}{dx} = f(u) - u，即 \\frac{du}{f(u)-u} = \\frac{dx}{x}", "此即可分离变量方程，积分后回代 u = \\frac{y}{x} 即得原方程通解"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 33, "name": "一阶线性微分方程通解", "chapter": 7, "statement": "方程 \\frac{dy}{dx} + P(x)y = Q(x) 的通解为 y = e^{-\\int P\\,dx}\\left(\\int Q e^{\\int P\\,dx}\\,dx + C\\right)", "proofSteps": ["先解齐次方程 \\frac{dy}{dx} + P(x)y = 0：分离变量得 \\frac{dy}{y} = -P(x)\\,dx", "积分得 \\ln|y| = -\\int P(x)\\,dx + \\ln|C|，即 y = C e^{-\\int P(x)\\,dx}", "用常数变易法：设非齐次解为 y = C(x) e^{-\\int P(x)\\,dx}", "代入原方程求导化简得：C'(x) e^{-\\int P\\,dx} = Q(x)", "解得 C(x) = \\int Q(x) e^{\\int P(x)\\,dx}\\,dx + C", "代回得通解：y = e^{-\\int P\\,dx}\\left(\\int Q e^{\\int P\\,dx}\\,dx + C\\right)"], "correctOrder": [0, 1, 2, 3, 4, 5]}, {"id": 34, "name": "伯努利方程解法", "chapter": 7, "statement": "对于 \\frac{dy}{dx} + P(x)y = Q(x)y^n（n \\neq 0, 1），令 z = y^{1-n} 可化为一阶线性方程", "proofSteps": ["将原方程两边除以 y^n：y^{-n}\\frac{dy}{dx} + P(x)y^{1-n} = Q(x)", "令 z = y^{1-n}，则 \\frac{dz}{dx} = (1-n)y^{-n}\\frac{dy}{dx}", "代入得：\\frac{1}{1-n}\\frac{dz}{dx} + P(x)z = Q(x)", "整理为标准一阶线性方程：\\frac{dz}{dx} + (1-n)P(x)z = (1-n)Q(x)", "用一阶线性方程公式求解 z，再回代 y = z^{\\frac{1}{1-n}} 即得原方程通解"], "correctOrder": [0, 1, 2, 3, 4]}, {"id": 35, "name": "二阶常系数齐次线性方程", "chapter": 7, "statement": "对于 y'' + py' + qy = 0（p, q 为常数），特征方程 r^2 + pr + q = 0 的根决定通解形式", "proofSteps": ["设解形如 y = e^{rx}，代入方程：r^2 e^{rx} + pr e^{rx} + q e^{rx} = 0", "约去 e^{rx}（\\neq 0）得特征方程：r^2 + pr + q = 0", "情况一：两个不等实根 r_1 \\neq r_2，通解为 y = C_1 e^{r_1 x} + C_2 e^{r_2 x}", "情况二：重根 r_1 = r_2 = r，通解为 y = (C_1 + C_2 x)e^{rx}", "情况三：共轭复根 r = \\alpha \\pm i\\beta，通解为 y = e^{\\alpha x}(C_1 \\cos\\beta x + C_2 \\sin\\beta x)", "三种情况覆盖所有可能，由微分方程解的叠加原理保证"], "correctOrder": [0, 1, 2, 3, 4, 5]}];
+// 题库数据将由 agent-2 生成后注入
+let ALL_QUIZZES = [{"id": "q1", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\sin 3x}{x}$", "answer": "3", "options": ["1", "3", "1/3", "0"], "difficulty": 1, "solution": "使用重要极限 $\\lim_{x\\to 0}\\frac{\\sin x}{x}=1$，$\\frac{\\sin 3x}{x}=3\\cdot\\frac{\\sin 3x}{3x}$，令 $t=3x$，极限值为 $3$。"}, {"id": "q2", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\tan x}{x}$", "answer": "1", "options": ["1", "0", "∞", "2"], "difficulty": 1, "solution": "$\\frac{\\tan x}{x}=\\frac{\\sin x}{x}\\cdot\\frac{1}{\\cos x}$，$\\lim_{x\\to 0}\\frac{\\sin x}{x}=1$，$\\lim_{x\\to 0}\\cos x=1$，故极限为 $1$。"}, {"id": "q3", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{e^x-1}{x}$", "answer": "1", "options": ["0", "1", "e", "∞"], "difficulty": 1, "solution": "重要极限 $\\lim_{x\\to 0}\\frac{e^x-1}{x}=1$，或利用等价无穷小 $e^x-1\\sim x$。"}, {"id": "q4", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\ln(1+x)}{x}$", "answer": "1", "options": ["0", "1", "e", "∞"], "difficulty": 1, "solution": "重要极限 $\\lim_{x\\to 0}\\frac{\\ln(1+x)}{x}=1$，或利用等价无穷小 $\\ln(1+x)\\sim x$。"}, {"id": "q5", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{1-\\cos x}{x^2}$", "answer": "1/2", "options": ["1", "1/2", "0", "2"], "difficulty": 1, "solution": "$1-\\cos x\\sim\\frac{1}{2}x^2$，故极限值为 $\\frac{1}{2}$。或 $1-\\cos x=2\\sin^2\\frac{x}{2}$。"}, {"id": "q6", "chapter": 1, "question": "计算极限：$\\lim_{x \\to \\infty}\\left(1+\\frac{1}{x}\\right)^x$", "answer": "e", "options": ["1", "e", "∞", "0"], "difficulty": 1, "solution": "第二个重要极限：$\\lim_{x\\to\\infty}\\left(1+\\frac{1}{x}\\right)^x=e$。"}, {"id": "q7", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\arcsin x}{x}$", "answer": "1", "options": ["0", "1", "∞", "π/2"], "difficulty": 1, "solution": "令 $t=\\arcsin x$，则 $x=\\sin t$，$x\\to 0$ 时 $t\\to 0$，$\\frac{\\arcsin x}{x}=\\frac{t}{\\sin t}\\to 1$。"}, {"id": "q8", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}x\\sin\\frac{1}{x}$", "answer": "0", "options": ["0", "1", "不存在", "∞"], "difficulty": 1, "solution": "$|x\\sin\\frac{1}{x}|\\le|x|$，由夹逼定理，极限为 $0$（无穷小乘有界量）。"}, {"id": "q9", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\arctan x}{x}$", "answer": "1", "options": ["1", "0", "π/2", "∞"], "difficulty": 1, "solution": "令 $t=\\arctan x$，则 $x=\\tan t$，$\\frac{\\arctan x}{x}=\\frac{t}{\\tan t}\\to 1$。"}, {"id": "q10", "chapter": 1, "question": "计算极限：$\\lim_{n \\to \\infty}\\left(1+\\frac{2}{n}\\right)^n$", "answer": "e^2", "options": ["e", "e^2", "1", "2"], "difficulty": 1, "solution": "$\\left(1+\\frac{2}{n}\\right)^n=\\left[\\left(1+\\frac{2}{n}\\right)^{\\frac{n}{2}}\\right]^2\\to e^2$。"}, {"id": "q11", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}(1+3x)^{\\frac{1}{x}}$", "answer": "e^3", "options": ["e", "e^3", "1", "3"], "difficulty": 1, "solution": "$(1+3x)^{\\frac{1}{x}}=\\left[(1+3x)^{\\frac{1}{3x}}\\right]^3\\to e^3$。"}, {"id": "q12", "chapter": 1, "question": "计算极限：$\\lim_{x \\to \\infty}x\\sin\\frac{1}{x}$", "answer": "1", "options": ["0", "1", "∞", "不存在"], "difficulty": 1, "solution": "令 $t=\\frac{1}{x}$，则 $x\\sin\\frac{1}{x}=\\frac{\\sin t}{t}\\to 1$。"}, {"id": "q13", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 1}\\frac{x^2-1}{x-1}$", "answer": "2", "options": ["1", "2", "0", "不存在"], "difficulty": 1, "solution": "$\\frac{x^2-1}{x-1}=x+1$，当 $x\\to 1$ 时极限为 $2$。"}, {"id": "q14", "chapter": 1, "question": "当 $x\\to 0$ 时，$1-\\cos x$ 是 $x$ 的几阶无穷小？", "answer": "2", "options": ["1", "2", "3", "1/2"], "difficulty": 1, "solution": "$1-\\cos x\\sim\\frac{1}{2}x^2$，故为 $x$ 的 $2$ 阶无穷小。"}, {"id": "q15", "chapter": 1, "question": "讨论 $f(x)=\\frac{\\sin x}{x}$ 在 $x=0$ 处的间断点类型", "answer": "可去间断点", "options": ["可去间断点", "跳跃间断点", "无穷间断点", "连续点"], "difficulty": 1, "solution": "$\\lim_{x\\to 0}\\frac{\\sin x}{x}=1$ 存在且有限，但 $f(0)$ 无定义，故为可去间断点。"}, {"id": "q16", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\sqrt{1+x}-1}{x}$", "answer": "1/2", "options": ["1", "1/2", "2", "0"], "difficulty": 1, "solution": "分子有理化：$\\frac{\\sqrt{1+x}-1}{x}=\\frac{1}{\\sqrt{1+x}+1}\\to\\frac{1}{2}$。"}, {"id": "q17", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\sin 5x}{\\sin 2x}$", "answer": "5/2", "options": ["1", "5/2", "2/5", "0"], "difficulty": 1, "solution": "$\\frac{\\sin 5x}{\\sin 2x}=\\frac{\\sin 5x}{5x}\\cdot\\frac{5x}{2x}\\cdot\\frac{2x}{\\sin 2x}\\to\\frac{5}{2}$。"}, {"id": "q18", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{1-\\cos 2x}{x^2}$", "answer": "2", "options": ["1", "2", "4", "1/2"], "difficulty": 2, "solution": "$1-\\cos 2x\\sim\\frac{1}{2}(2x)^2=2x^2$，故极限值为 $2$。"}, {"id": "q19", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{e^{2x}-1}{\\sin x}$", "answer": "2", "options": ["1", "2", "e^2", "1/2"], "difficulty": 2, "solution": "利用等价无穷小：$e^{2x}-1\\sim 2x$，$\\sin x\\sim x$，故原式 $=\\frac{2x}{x}=2$。"}, {"id": "q20", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\ln(1+2x)}{\\sin 3x}$", "answer": "2/3", "options": ["2/3", "3/2", "1", "0"], "difficulty": 2, "solution": "$\\ln(1+2x)\\sim 2x$，$\\sin 3x\\sim 3x$，故原式 $=\\frac{2}{3}$。"}, {"id": "q21", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{a^x-1}{x}$（$a>0$）", "answer": "\\ln a", "options": ["1", "a", "\\ln a", "a\\ln a"], "difficulty": 2, "solution": "$a^x=e^{x\\ln a}$，则 $\\frac{a^x-1}{x}=\\frac{e^{x\\ln a}-1}{x\\ln a}\\cdot\\ln a\\to\\ln a$。"}, {"id": "q22", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\tan x-\\sin x}{x^3}$", "answer": "1/2", "options": ["0", "1", "1/2", "2"], "difficulty": 2, "solution": "$\\tan x-\\sin x=\\frac{\\sin x(1-\\cos x)}{\\cos x}\\sim\\frac{x\\cdot\\frac{1}{2}x^2}{\\cos x}$，故极限为 $\\frac{1}{2}$。"}, {"id": "q23", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{e^x-1-x}{x^2}$", "answer": "1/2", "options": ["0", "1", "1/2", "∞"], "difficulty": 2, "solution": "泰勒展开：$e^x=1+x+\\frac{x^2}{2}+o(x^2)$，故 $\\frac{e^x-1-x}{x^2}=\\frac{1}{2}+o(1)\\to\\frac{1}{2}$。"}, {"id": "q24", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\ln(1+x)-x}{x^2}$", "answer": "-1/2", "options": ["0", "1/2", "-1/2", "1"], "difficulty": 2, "solution": "泰勒展开：$\\ln(1+x)=x-\\frac{x^2}{2}+o(x^2)$，故 $\\frac{\\ln(1+x)-x}{x^2}\\to-\\frac{1}{2}$。"}, {"id": "q25", "chapter": 1, "question": "当 $x\\to 0$ 时，$\\tan x-\\sin x$ 是 $x$ 的几阶无穷小？", "answer": "3", "options": ["1", "2", "3", "4"], "difficulty": 2, "solution": "$\\tan x-\\sin x=\\frac{\\sin x(1-\\cos x)}{\\cos x}\\sim\\frac{x\\cdot\\frac{1}{2}x^2}{1}=\\frac{1}{2}x^3$，故为 $3$ 阶。"}, {"id": "q26", "chapter": 1, "question": "计算极限：$\\lim_{x \\to \\infty}\\left(\\sqrt{x^2+x}-x\\right)$", "answer": "1/2", "options": ["0", "1", "1/2", "∞"], "difficulty": 2, "solution": "有理化：$\\sqrt{x^2+x}-x=\\frac{x}{\\sqrt{x^2+x}+x}=\\frac{1}{\\sqrt{1+1/x}+1}\\to\\frac{1}{2}$。"}, {"id": "q27", "chapter": 1, "question": "计算极限：$\\lim_{x \\to \\infty}\\left(\\sqrt{x^2+2x}-\\sqrt{x^2-2x}\\right)$", "answer": "2", "options": ["0", "1", "2", "4"], "difficulty": 2, "solution": "有理化：原式$=\\frac{4x}{\\sqrt{x^2+2x}+\\sqrt{x^2-2x}}=\\frac{4}{\\sqrt{1+2/x}+\\sqrt{1-2/x}}\\to 2$。"}, {"id": "q28", "chapter": 1, "question": "讨论 $f(x)=\\sin\\frac{1}{x}$ 在 $x=0$ 处的间断点类型", "answer": "振荡间断点", "options": ["可去间断点", "跳跃间断点", "振荡间断点", "无穷间断点"], "difficulty": 2, "solution": "$x\\to 0$ 时 $\\sin\\frac{1}{x}$ 在 $[-1,1]$ 间无限振荡，极限不存在，为振荡间断点。"}, {"id": "q29", "chapter": 1, "question": "计算极限：$\\lim_{x \\to \\infty}\\left(\\frac{x}{x+1}\\right)^x$", "answer": "1/e", "options": ["1/e", "e", "1", "0"], "difficulty": 2, "solution": "$\\left(\\frac{x}{x+1}\\right)^x=\\frac{1}{(1+1/x)^x}\\to\\frac{1}{e}$。"}, {"id": "q30", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\sin x-x}{x^3}$", "answer": "-1/6", "options": ["0", "1/6", "-1/6", "1/3"], "difficulty": 3, "solution": "泰勒展开：$\\sin x=x-\\frac{x^3}{6}+o(x^3)$，故 $\\frac{\\sin x-x}{x^3}=-\\frac{1}{6}+o(1)\\to-\\frac{1}{6}$。"}, {"id": "q31", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0^+}x^x$", "answer": "1", "options": ["0", "1", "e", "∞"], "difficulty": 3, "solution": "$x^x=e^{x\\ln x}$，$\\lim_{x\\to 0^+}x\\ln x=0$，故 $\\lim_{x\\to 0^+}x^x=e^0=1$。"}, {"id": "q32", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{\\tan x-x}{x^3}$", "answer": "1/3", "options": ["0", "1/3", "1/2", "1"], "difficulty": 3, "solution": "泰勒展开：$\\tan x=x+\\frac{x^3}{3}+o(x^3)$，故 $\\frac{\\tan x-x}{x^3}\\to\\frac{1}{3}$。"}, {"id": "q33", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{e^x-\\sin x-1}{x^2}$", "answer": "1/2", "options": ["0", "1/2", "1", "-1/2"], "difficulty": 3, "solution": "泰勒展开：$e^x=1+x+\\frac{x^2}{2}+o(x^2)$，$\\sin x=x+o(x^2)$，故分子$=\\frac{x^2}{2}+o(x^2)$，极限为$\\frac{1}{2}$。"}, {"id": "q34", "chapter": 1, "question": "设 $f(x)=\\begin{cases} x^2, & x<1 \\\\ 2x-1, & x\\ge 1 \\end{cases}$，求 $f(x)$ 在 $x=1$ 处", "answer": "连续", "options": ["连续", "跳跃间断", "可去间断", "无穷间断"], "difficulty": 2, "solution": "$\\lim_{x\\to 1^-}f(x)=1$，$\\lim_{x\\to 1^+}f(x)=1$，$f(1)=1$，左右极限等于函数值，故连续。"}, {"id": "q35", "chapter": 2, "question": "用定义求 $f(x)=x^2$ 在 $x=1$ 处的导数", "answer": "2", "options": ["1", "2", "2x", "0"], "difficulty": 1, "solution": "$f'(1)=\\lim_{h\\to 0}\\frac{(1+h)^2-1^2}{h}=\\lim_{h\\to 0}\\frac{2h+h^2}{h}=2$。"}, {"id": "q36", "chapter": 2, "question": "求 $y=x^3$ 的导数", "answer": "3x^2", "options": ["3x^2", "3x", "x^2", "3x^3"], "difficulty": 1, "solution": "$(x^n)'=nx^{n-1}$，故 $(x^3)'=3x^2$。"}, {"id": "q37", "chapter": 2, "question": "求 $y=\\sin x$ 的导数", "answer": "\\cos x", "options": ["\\cos x", "-\\cos x", "\\sin x", "-\\sin x"], "difficulty": 1, "solution": "$(\\sin x)'=\\cos x$，这是基本导数公式。"}, {"id": "q38", "chapter": 2, "question": "求 $y=\\cos x$ 的导数", "answer": "-\\sin x", "options": ["\\sin x", "-\\sin x", "\\cos x", "-\\cos x"], "difficulty": 1, "solution": "$(\\cos x)'=-\\sin x$，这是基本导数公式。"}, {"id": "q39", "chapter": 2, "question": "求 $y=\\ln x$ 的导数", "answer": "1/x", "options": ["1/x", "x", "\\ln x", "e^x"], "difficulty": 1, "solution": "$(\\ln x)'=\\frac{1}{x}$，这是基本导数公式。"}, {"id": "q40", "chapter": 2, "question": "求 $y=e^x$ 的导数", "answer": "e^x", "options": ["e^x", "xe^{x-1}", "1", "e"], "difficulty": 1, "solution": "$(e^x)'=e^x$，指数函数的导数等于其本身。"}, {"id": "q41", "chapter": 2, "question": "求 $y=x\\sin x$ 的导数", "answer": "\\sin x+x\\cos x", "options": ["\\sin x+x\\cos x", "x\\cos x", "\\cos x", "\\sin x-\\cos x"], "difficulty": 1, "solution": "乘积法则：$(x\\sin x)'=1\\cdot\\sin x+x\\cdot\\cos x=\\sin x+x\\cos x$。"}, {"id": "q42", "chapter": 2, "question": "求 $y=\\frac{x}{x+1}$ 的导数", "answer": "\\frac{1}{(x+1)^2}", "options": ["\\frac{1}{(x+1)^2}", "\\frac{x}{(x+1)^2}", "\\frac{1}{x+1}", "\\frac{-1}{(x+1)^2}"], "difficulty": 1, "solution": "商法则：$y'=\\frac{1\\cdot(x+1)-x\\cdot 1}{(x+1)^2}=\\frac{1}{(x+1)^2}$。"}, {"id": "q43", "chapter": 2, "question": "求 $y=\\sqrt{x}$ 的导数", "answer": "\\frac{1}{2\\sqrt{x}}", "options": ["\\frac{1}{2\\sqrt{x}}", "\\frac{1}{\\sqrt{x}}", "2\\sqrt{x}", "\\frac{\\sqrt{x}}{2}"], "difficulty": 1, "solution": "$\\sqrt{x}=x^{1/2}$，$(x^{1/2})'=\\frac{1}{2}x^{-1/2}=\\frac{1}{2\\sqrt{x}}$。"}, {"id": "q44", "chapter": 2, "question": "求 $y=\\tan x$ 的导数", "answer": "\\sec^2 x", "options": ["\\sec^2 x", "\\csc^2 x", "\\cot x", "\\sin^2 x"], "difficulty": 1, "solution": "$(\\tan x)'=(\\frac{\\sin x}{\\cos x})'=\\frac{\\cos^2 x+\\sin^2 x}{\\cos^2 x}=\\sec^2 x$。"}, {"id": "q45", "chapter": 2, "question": "求 $y=\\arcsin x$ 的导数", "answer": "\\frac{1}{\\sqrt{1-x^2}}", "options": ["\\frac{1}{\\sqrt{1-x^2}}", "\\frac{-1}{\\sqrt{1-x^2}}", "\\frac{1}{1+x^2}", "\\sqrt{1-x^2}"], "difficulty": 2, "solution": "反函数求导：$(\\arcsin x)'=\\frac{1}{\\sqrt{1-x^2}}$。"}, {"id": "q46", "chapter": 2, "question": "求 $y=\\arctan x$ 的导数", "answer": "\\frac{1}{1+x^2}", "options": ["\\frac{1}{1+x^2}", "\\frac{-1}{1+x^2}", "\\frac{1}{\\sqrt{1-x^2}}", "\\frac{x}{1+x^2}"], "difficulty": 2, "solution": "$(\\arctan x)'=\\frac{1}{1+x^2}$。"}, {"id": "q47", "chapter": 2, "question": "求 $y=e^{2x}$ 的导数", "answer": "2e^{2x}", "options": ["e^{2x}", "2e^{2x}", "2xe^{2x}", "e^{x}"], "difficulty": 1, "solution": "复合求导：$(e^{2x})'=e^{2x}\\cdot(2x)'=2e^{2x}$。"}, {"id": "q48", "chapter": 2, "question": "求 $y=\\sin(x^2)$ 的导数", "answer": "2x\\cos(x^2)", "options": ["2x\\cos(x^2)", "\\cos(x^2)", "x\\cos(x^2)", "-2x\\cos(x^2)"], "difficulty": 1, "solution": "链式法则：$(\\sin(x^2))'=\\cos(x^2)\\cdot(x^2)'=2x\\cos(x^2)$。"}, {"id": "q49", "chapter": 2, "question": "求 $y=\\ln(\\sin x)$ 的导数", "answer": "\\cot x", "options": ["\\cot x", "\\tan x", "\\frac{1}{\\sin x}", "\\cos x"], "difficulty": 2, "solution": "$(\\ln(\\sin x))'=\\frac{1}{\\sin x}\\cdot\\cos x=\\cot x$。"}, {"id": "q50", "chapter": 2, "question": "求 $y=\\sqrt{1+x^2}$ 的导数", "answer": "\\frac{x}{\\sqrt{1+x^2}}", "options": ["\\frac{x}{\\sqrt{1+x^2}}", "\\frac{1}{\\sqrt{1+x^2}}", "\\frac{2x}{\\sqrt{1+x^2}}", "\\sqrt{1+x^2}"], "difficulty": 2, "solution": "$(\\sqrt{1+x^2})'=\\frac{1}{2\\sqrt{1+x^2}}\\cdot 2x=\\frac{x}{\\sqrt{1+x^2}}$。"}, {"id": "q51", "chapter": 2, "question": "求 $y=x^x$（$x>0$）的导数", "answer": "x^x(1+\\ln x)", "options": ["x^x(1+\\ln x)", "x^x\\ln x", "x\\cdot x^{x-1}", "x^x"], "difficulty": 2, "solution": "对数求导：$\\ln y=x\\ln x$，求导得 $\\frac{y'}{y}=\\ln x+1$，故 $y'=x^x(1+\\ln x)$。"}, {"id": "q52", "chapter": 2, "question": "由 $x^2+y^2=1$ 确定的隐函数 $y=y(x)$，求 $\\frac{dy}{dx}$", "answer": "-\\frac{x}{y}", "options": ["-\\frac{x}{y}", "\\frac{x}{y}", "-\\frac{y}{x}", "\\frac{y}{x}"], "difficulty": 2, "solution": "两边对 $x$ 求导：$2x+2y\\cdot y'=0$，故 $y'=-\\frac{x}{y}$。"}, {"id": "q53", "chapter": 2, "question": "由 $e^y+xy=e$ 确定的隐函数 $y=y(x)$ 在 $x=0$ 处的导数", "answer": "-1/e", "options": ["-1/e", "1/e", "-e", "e"], "difficulty": 2, "solution": "两边求导：$e^y\\cdot y'+y+xy'=0$，$y'=-\\frac{y}{e^y+x}$。当 $x=0$ 时 $e^y=e$，$y=1$，故 $y'=-\\frac{1}{e}$。"}, {"id": "q54", "chapter": 2, "question": "参数方程 $\\begin{cases} x=t^2 \\\\ y=t^3 \\end{cases}$，求 $\\frac{dy}{dx}$", "answer": "\\frac{3}{2}t", "options": ["\\frac{3}{2}t", "\\frac{2}{3}t", "3t", "2t"], "difficulty": 2, "solution": "$\\frac{dy}{dx}=\\frac{dy/dt}{dx/dt}=\\frac{3t^2}{2t}=\\frac{3}{2}t$。"}, {"id": "q55", "chapter": 2, "question": "参数方程 $\\begin{cases} x=\\cos t \\\\ y=\\sin t \\end{cases}$，求 $\\frac{dy}{dx}$", "answer": "-\\cot t", "options": ["-\\cot t", "\\cot t", "-\\tan t", "\\tan t"], "difficulty": 2, "solution": "$\\frac{dy}{dx}=\\frac{\\cos t}{-\\sin t}=-\\cot t$。"}, {"id": "q56", "chapter": 2, "question": "求 $y=e^x\\sin x$ 的导数", "answer": "e^x(\\sin x+\\cos x)", "options": ["e^x(\\sin x+\\cos x)", "e^x\\cos x", "e^x\\sin x", "e^x(\\sin x-\\cos x)"], "difficulty": 2, "solution": "乘积法则：$(e^x\\sin x)'=e^x\\sin x+e^x\\cos x=e^x(\\sin x+\\cos x)$。"}, {"id": "q57", "chapter": 2, "question": "求 $y=xe^{-x}$ 的导数", "answer": "(1-x)e^{-x}", "options": ["(1-x)e^{-x}", "-xe^{-x}", "e^{-x}", "(1+x)e^{-x}"], "difficulty": 2, "solution": "$(xe^{-x})'=1\\cdot e^{-x}+x\\cdot(-e^{-x})=(1-x)e^{-x}$。"}, {"id": "q58", "chapter": 2, "question": "求 $y=\\ln(x+\\sqrt{1+x^2})$ 的导数", "answer": "\\frac{1}{\\sqrt{1+x^2}}", "options": ["\\frac{1}{\\sqrt{1+x^2}}", "\\frac{1}{x+\\sqrt{1+x^2}}", "\\frac{x}{\\sqrt{1+x^2}}", "\\frac{2x}{\\sqrt{1+x^2}}"], "difficulty": 2, "solution": "$(\\ln(x+\\sqrt{1+x^2}))'=\\frac{1+\\frac{x}{\\sqrt{1+x^2}}}{x+\\sqrt{1+x^2}}=\\frac{1}{\\sqrt{1+x^2}}$。"}, {"id": "q59", "chapter": 2, "question": "求 $y=\\sin^3 x$ 的导数", "answer": "3\\sin^2 x\\cos x", "options": ["3\\sin^2 x\\cos x", "3\\sin^2 x", "\\sin^3 x\\cos x", "-3\\sin^2 x\\cos x"], "difficulty": 1, "solution": "链式法则：$(\\sin^3 x)'=3\\sin^2 x\\cdot\\cos x$。"}, {"id": "q60", "chapter": 2, "question": "求 $y=x^2\\ln x$ 的二阶导数", "answer": "2\\ln x+3", "options": ["2\\ln x+3", "2\\ln x+1", "\\frac{2}{x}", "2\\ln x+2"], "difficulty": 2, "solution": "$y'=2x\\ln x+x$，$y''=2\\ln x+2+1=2\\ln x+3$。"}, {"id": "q61", "chapter": 2, "question": "求 $y=e^{ax}$ 的 $n$ 阶导数", "answer": "a^n e^{ax}", "options": ["a^n e^{ax}", "n!e^{ax}", "a e^{ax}", "n a e^{ax}"], "difficulty": 2, "solution": "$y'=ae^{ax}$，$y''=a^2e^{ax}$，归纳得 $y^{(n)}=a^ne^{ax}$。"}, {"id": "q62", "chapter": 2, "question": "求 $y=\\sin x$ 的 $n$ 阶导数", "answer": "\\sin\\left(x+\\frac{n\\pi}{2}\\right)", "options": ["\\sin\\left(x+\\frac{n\\pi}{2}\\right)", "\\cos\\left(x+\\frac{n\\pi}{2}\\right)", "n\\sin x", "\\sin(nx)"], "difficulty": 2, "solution": "$(\\sin x)'=\\cos x=\\sin(x+\\frac{\\pi}{2})$，归纳得 $y^{(n)}=\\sin(x+\\frac{n\\pi}{2})$。"}, {"id": "q63", "chapter": 2, "question": "设 $y=\\frac{1}{1-x}$，求 $y^{(n)}(0)$", "answer": "n!", "options": ["n!", "0", "1", "(-1)^n n!"], "difficulty": 2, "solution": "$y=\\frac{1}{1-x}=\\sum_{k=0}^{\\infty}x^k$，泰勒系数 $a_n=\\frac{y^{(n)}(0)}{n!}=1$，故 $y^{(n)}(0)=n!$。"}, {"id": "q64", "chapter": 2, "question": "求 $y=x^3-3x^2+2$ 的极值点", "answer": "x=0（极大），x=2（极小）", "options": ["x=0（极大），x=2（极小）", "x=0（极小），x=2（极大）", "x=0（极大），x=1（极小）", "x=1（极大），x=2（极小）"], "difficulty": 2, "solution": "$y'=3x^2-6x=3x(x-2)$，驻点 $x=0,2$。$y''=6x-6$，$y''(0)=-6<0$ 极大，$y''(2)=6>0$ 极小。"}, {"id": "q65", "chapter": 3, "question": "验证 $f(x)=x^3-3x$ 在 $[-1,1]$ 上满足罗尔定理，求 $\\xi$", "answer": "$\\pm\\frac{\\sqrt{3}}{3}$", "options": ["$\\pm 1$", "$\\pm\\frac{\\sqrt{3}}{3}$", "$0$", "$\\pm\\frac{1}{2}$"], "difficulty": 1, "solution": "$f(-1)=f(1)=2$，$f'(x)=3x^2-3=0$，得 $x=\\pm\\frac{\\sqrt{3}}{3}\\in(-1,1)$。"}, {"id": "q66", "chapter": 3, "question": "用洛必达法则求 $\\lim_{x \\to 0}\\frac{\\sin x-x}{x^3}$", "answer": "-1/6", "options": ["0", "-1/6", "1/6", "-1/3"], "difficulty": 1, "solution": "三次洛必达：$\\lim\\frac{\\sin x-x}{x^3}=\\lim\\frac{\\cos x-1}{3x^2}=\\lim\\frac{-\\sin x}{6x}=-\\frac{1}{6}$。"}, {"id": "q67", "chapter": 3, "question": "用洛必达法则求 $\\lim_{x \\to 0}\\frac{e^x-e^{-x}}{\\sin x}$", "answer": "2", "options": ["0", "1", "2", "∞"], "difficulty": 1, "solution": "$\\frac{0}{0}$ 型，洛必达：$\\lim\\frac{e^x+e^{-x}}{\\cos x}=\\frac{2}{1}=2$。"}, {"id": "q68", "chapter": 3, "question": "用洛必达法则求 $\\lim_{x \\to 0^+}x\\ln x$", "answer": "0", "options": ["0", "1", "-1", "∞"], "difficulty": 1, "solution": "$x\\ln x=\\frac{\\ln x}{1/x}$，洛必达：$\\lim\\frac{1/x}{-1/x^2}=\\lim(-x)=0$。"}, {"id": "q69", "chapter": 3, "question": "用洛必达法则求 $\\lim_{x \\to \\infty}\\frac{\\ln x}{x}$", "answer": "0", "options": ["0", "1", "∞", "e"], "difficulty": 1, "solution": "$\\frac{\\infty}{\\infty}$ 型，洛必达：$\\lim\\frac{1/x}{1}=0$。"}, {"id": "q70", "chapter": 3, "question": "求 $f(x)=x^3-3x$ 在 $[-2,2]$ 上的最大值", "answer": "2", "options": ["2", "-2", "8", "0"], "difficulty": 1, "solution": "$f'(x)=3x^2-3=0$，驻点 $x=\\pm 1$。$f(-2)=-2$，$f(-1)=2$，$f(1)=-2$，$f(2)=2$，最大值 $2$。"}, {"id": "q71", "chapter": 3, "question": "求 $f(x)=x+\\frac{1}{x}$（$x>0$）的极小值", "answer": "2", "options": ["1", "2", "0", "4"], "difficulty": 1, "solution": "$f'(x)=1-\\frac{1}{x^2}=0$，$x=1$。$f''(x)=\\frac{2}{x^3}>0$，极小值 $f(1)=2$。"}, {"id": "q72", "chapter": 3, "question": "用洛必达法则求 $\\lim_{x \\to 0}\\frac{x-\\sin x}{x^3}$", "answer": "1/6", "options": ["0", "1/6", "1/3", "1/2"], "difficulty": 2, "solution": "三次洛必达：$\\lim\\frac{1-\\cos x}{3x^2}=\\lim\\frac{\\sin x}{6x}=\\frac{1}{6}$。"}, {"id": "q73", "chapter": 3, "question": "将 $f(x)=e^x$ 在 $x=0$ 处展开到 $x^3$ 项", "answer": "1+x+\\frac{x^2}{2}+\\frac{x^3}{6}+o(x^3)", "options": ["$1+x+x^2+x^3+o(x^3)$", "$1+x+\\frac{x^2}{2}+\\frac{x^3}{6}+o(x^3)$", "$1+x+\\frac{x^2}{2}+o(x^3)$", "$x+\\frac{x^2}{2}+\\frac{x^3}{3}+o(x^3)$"], "difficulty": 2, "solution": "$e^x=1+x+\\frac{x^2}{2!}+\\frac{x^3}{3!}+o(x^3)=1+x+\\frac{x^2}{2}+\\frac{x^3}{6}+o(x^3)$。"}, {"id": "q74", "chapter": 3, "question": "用泰勒公式求 $\\lim_{x \\to 0}\\frac{e^x-1-x}{x^2}$", "answer": "1/2", "options": ["0", "1/2", "1", "∞"], "difficulty": 2, "solution": "$e^x=1+x+\\frac{x^2}{2}+o(x^2)$，故 $\\frac{e^x-1-x}{x^2}=\\frac{1}{2}+o(1)\\to\\frac{1}{2}$。"}, {"id": "q75", "chapter": 3, "question": "求 $f(x)=x^3-3x^2-9x+5$ 的单调递增区间", "answer": "(-∞,-1)∪(3,+∞)", "options": ["(-∞,-1)∪(3,+∞)", "(-1,3)", "(-∞,3)", "(-1,+∞)"], "difficulty": 2, "solution": "$f'(x)=3x^2-6x-9=3(x-3)(x+1)$，$f'(x)>0$ 得 $x<-1$ 或 $x>3$。"}, {"id": "q76", "chapter": 3, "question": "求 $f(x)=x^4-2x^2+1$ 的拐点", "answer": "$x=\\pm\\frac{\\sqrt{3}}{3}$", "options": ["$x=\\pm 1$", "$x=\\pm\\frac{\\sqrt{3}}{3}$", "$x=0$", "$x=\\pm\\sqrt{2}$"], "difficulty": 2, "solution": "$f''(x)=12x^2-4=4(3x^2-1)=0$，$x=\\pm\\frac{\\sqrt{3}}{3}$，且两侧 $f''$ 变号。"}, {"id": "q77", "chapter": 3, "question": "用洛必达法则求 $\\lim_{x \\to 0}\\frac{\\tan x-x}{x^3}$", "answer": "1/3", "options": ["0", "1/3", "1/2", "1"], "difficulty": 2, "solution": "洛必达：$\\lim\\frac{\\sec^2 x-1}{3x^2}=\\lim\\frac{\\tan^2 x}{3x^2}=\\frac{1}{3}$。"}, {"id": "q78", "chapter": 3, "question": "求 $f(x)=xe^{-x}$ 的最大值", "answer": "1/e", "options": ["1/e", "0", "1", "e"], "difficulty": 2, "solution": "$f'(x)=e^{-x}(1-x)=0$，$x=1$。$f(1)=1/e$，且 $f''(1)<0$，为最大值。"}, {"id": "q79", "chapter": 3, "question": "验证 $f(x)=\\ln x$ 在 $[1,e]$ 上满足拉格朗日中值定理，求 $\\xi$", "answer": "e-1", "options": ["1", "e-1", "e", "e/2"], "difficulty": 2, "solution": "$f'(\\xi)=\\frac{f(e)-f(1)}{e-1}=\\frac{1}{e-1}$，而 $f'(\\xi)=\\frac{1}{\\xi}$，故 $\\xi=e-1\\in(1,e)$。"}, {"id": "q80", "chapter": 3, "question": "求 $f(x)=x^3-3x$ 的凹凸区间", "answer": "(-∞,0)凹，(0,+∞)凸", "options": ["(-∞,0)凹，(0,+∞)凸", "(-∞,0)凸，(0,+∞)凹", "(-∞,0)凸，(0,+∞)凸", "(-∞,0)凹，(0,+∞)凹"], "difficulty": 2, "solution": "$f''(x)=6x$，$x<0$ 时 $f''<0$ 上凸，$x>0$ 时 $f''>0$ 下凸（凹）。此题中凹=下凸。"}, {"id": "q81", "chapter": 3, "question": "用洛必达法则求 $\\lim_{x \\to 0}\\frac{x-\\arctan x}{x^3}$", "answer": "1/3", "options": ["0", "1/3", "1/2", "1"], "difficulty": 2, "solution": "洛必达：$\\lim\\frac{1-\\frac{1}{1+x^2}}{3x^2}=\\lim\\frac{x^2}{3x^2(1+x^2)}=\\frac{1}{3}$。"}, {"id": "q82", "chapter": 3, "question": "求 $\\lim_{x \\to 0}\\frac{\\cos x-e^{-x^2/2}}{x^4}$", "answer": "-1/12", "options": ["0", "-1/12", "1/12", "-1/6"], "difficulty": 3, "solution": "泰勒展开：$\\cos x=1-\\frac{x^2}{2}+\\frac{x^4}{24}+o(x^4)$，$e^{-x^2/2}=1-\\frac{x^2}{2}+\\frac{x^4}{8}+o(x^4)$，差为 $-\\frac{x^4}{12}+o(x^4)$，故极限为 $-\\frac{1}{12}$。"}, {"id": "q83", "chapter": 3, "question": "求 $f(x)=x^4-4x^3+6$ 在 $[-1,4]$ 上的最值", "answer": "最小值-21，最大值11", "options": ["最小值-21，最大值11", "最小值0，最大值6", "最小值-1，最大值10", "最小值-21，最大值6"], "difficulty": 2, "solution": "$f'(x)=4x^3-12x^2=4x^2(x-3)$，驻点 $x=0,3$。$f(-1)=11$，$f(0)=6$，$f(3)=-21$，$f(4)=6$。"}, {"id": "q84", "chapter": 3, "question": "求 $f(x)=\\ln(1+x)$ 在 $x=0$ 处的3阶泰勒公式", "answer": "x-\\frac{x^2}{2}+\\frac{x^3}{3}+o(x^3)", "options": ["$x-\\frac{x^2}{2}+\\frac{x^3}{3}+o(x^3)$", "$x+\\frac{x^2}{2}+\\frac{x^3}{3}+o(x^3)$", "$x-\\frac{x^2}{2}+\\frac{x^3}{6}+o(x^3)$", "$x+\\frac{x^2}{2}-\\frac{x^3}{3}+o(x^3)$"], "difficulty": 2, "solution": "$\\ln(1+x)=x-\\frac{x^2}{2}+\\frac{x^3}{3}-\\frac{x^4}{4}+\\cdots$，截断到 $x^3$。"}, {"id": "q85", "chapter": 3, "question": "求 $y=x^3-6x^2+9x+1$ 的拐点坐标", "answer": "(2,3)", "options": ["(2,3)", "(1,5)", "(3,1)", "(0,1)"], "difficulty": 2, "solution": "$y''=6x-12=0$，$x=2$，代入得 $y=8-24+18+1=3$，拐点为 $(2,3)$。"}, {"id": "q86", "chapter": 3, "question": "用洛必达法则求 $\\lim_{x \\to 0}\\frac{e^x-\\sin x-1}{x^2}$", "answer": "1/2", "options": ["0", "1/2", "1", "-1/2"], "difficulty": 2, "solution": "洛必达：$\\lim\\frac{e^x-\\cos x}{2x}=\\lim\\frac{e^x+\\sin x}{2}=\\frac{1}{2}$。"}, {"id": "q87", "chapter": 3, "question": "求 $f(x)=\\frac{x}{1+x^2}$ 的单调区间", "answer": "(-∞,-1)减，(-1,1)增，(1,+∞)减", "options": ["(-∞,-1)减，(-1,1)增，(1,+∞)减", "(-∞,-1)增，(-1,1)减，(1,+∞)增", "$(-\\infty,0)$减，$(0,+\\infty)$增", "$(-\\infty,0)$增，$(0,+\\infty)$减"], "difficulty": 2, "solution": "$f'(x)=\\frac{1-x^2}{(1+x^2)^2}$，驻点 $x=\\pm 1$。"}, {"id": "q88", "chapter": 3, "question": "证明：当 $x>0$ 时，$\\ln(1+x)>\\frac{x}{1+x}$（拉格朗日）", "answer": "令 $f(t)=\\ln(1+t)$，在 $[0,x]$ 上应用拉格朗日中值定理", "options": ["成立", "不成立", "仅对x>1成立", "仅对x<1成立"], "difficulty": 3, "solution": "$f'(\\xi)=\\frac{1}{1+\\xi}=\\frac{\\ln(1+x)}{x}$，$\\xi\\in(0,x)$，$\\frac{1}{1+x}<\\frac{1}{1+\\xi}<1$，故 $\\frac{x}{1+x}<\\ln(1+x)<x$。"}, {"id": "q89", "chapter": 3, "question": "求 $\\lim_{x \\to 0}\\frac{\\arcsin x-x}{x^3}$", "answer": "1/6", "options": ["0", "1/6", "1/3", "1/2"], "difficulty": 3, "solution": "泰勒展开：$\\arcsin x=x+\\frac{x^3}{6}+o(x^3)$，故 $\\frac{\\arcsin x-x}{x^3}\\to\\frac{1}{6}$。"}, {"id": "q90", "chapter": 4, "question": "计算不定积分：$\\int x^2 \\,dx$", "answer": "\\frac{1}{3}x^3+C", "options": ["$\\frac{1}{3}x^3+C$", "$2x+C$", "$x^3+C$", "$\\frac{1}{2}x^3+C$"], "difficulty": 1, "solution": "$\\int x^n dx=\\frac{x^{n+1}}{n+1}+C$，$n=2$ 时 $\\int x^2 dx=\\frac{x^3}{3}+C$。"}, {"id": "q91", "chapter": 4, "question": "计算不定积分：$\\int \\sin x \\,dx$", "answer": "-\\cos x+C", "options": ["$\\cos x+C$", "$-\\cos x+C$", "$\\sin x+C$", "$-\\sin x+C$"], "difficulty": 1, "solution": "$\\int\\sin x\\,dx=-\\cos x+C$，因为 $(\\cos x)'=-\\sin x$。"}, {"id": "q92", "chapter": 4, "question": "计算不定积分：$\\int e^x \\,dx$", "answer": "e^x+C", "options": ["$e^x+C$", "$xe^x+C$", "$e^{2x}+C$", "$\\frac{1}{x}e^x+C$"], "difficulty": 1, "solution": "$\\int e^x dx=e^x+C$，指数函数的积分等于其本身。"}, {"id": "q93", "chapter": 4, "question": "计算不定积分：$\\int \\frac{1}{x} \\,dx$", "answer": "\\ln|x|+C", "options": ["$\\ln|x|+C$", "$\\frac{1}{x^2}+C$", "$x+C$", "$\\ln x$"], "difficulty": 1, "solution": "$\\int\\frac{1}{x}dx=\\ln|x|+C$，这是基本积分公式。"}, {"id": "q94", "chapter": 4, "question": "计算不定积分：$\\int \\cos x \\,dx$", "answer": "\\sin x+C", "options": ["$\\sin x+C$", "$-\\sin x+C$", "$\\cos x+C$", "$-\\cos x+C$"], "difficulty": 1, "solution": "$\\int\\cos x\\,dx=\\sin x+C$。"}, {"id": "q95", "chapter": 4, "question": "计算不定积分：$\\int \\sec^2 x \\,dx$", "answer": "\\tan x+C", "options": ["$\\tan x+C$", "$\\sec x+C$", "$\\cot x+C$", "$\\csc x+C$"], "difficulty": 1, "solution": "$\\int\\sec^2 x\\,dx=\\tan x+C$，因为 $(\\tan x)'=\\sec^2 x$。"}, {"id": "q96", "chapter": 4, "question": "计算不定积分：$\\int \\frac{1}{1+x^2} \\,dx$", "answer": "\\arctan x+C", "options": ["$\\arctan x+C$", "$\\arcsin x+C$", "$\\ln(1+x^2)+C$", "$\\frac{1}{2}\\ln(1+x^2)+C$"], "difficulty": 1, "solution": "$\\int\\frac{1}{1+x^2}dx=\\arctan x+C$，因为 $(\\arctan x)'=\\frac{1}{1+x^2}$。"}, {"id": "q97", "chapter": 4, "question": "计算不定积分：$\\int \\frac{1}{\\sqrt{1-x^2}} \\,dx$", "answer": "\\arcsin x+C", "options": ["$\\arcsin x+C$", "$\\arccos x+C$", "$\\arctan x+C$", "$\\ln|x+\\sqrt{1-x^2}|+C$"], "difficulty": 1, "solution": "$\\int\\frac{1}{\\sqrt{1-x^2}}dx=\\arcsin x+C$。"}, {"id": "q98", "chapter": 4, "question": "用换元法求 $\\int \\sin 2x \\,dx$", "answer": "-\\frac{1}{2}\\cos 2x+C", "options": ["$-\\frac{1}{2}\\cos 2x+C$", "$\\frac{1}{2}\\cos 2x+C$", "$-\\cos 2x+C$", "$\\cos 2x+C$"], "difficulty": 1, "solution": "令 $u=2x$，$dx=\\frac{1}{2}du$，$\\int\\sin 2x dx=\\frac{1}{2}\\int\\sin u du=-\\frac{1}{2}\\cos u+C=-\\frac{1}{2}\\cos 2x+C$。"}, {"id": "q99", "chapter": 4, "question": "用换元法求 $\\int e^{3x} \\,dx$", "answer": "\\frac{1}{3}e^{3x}+C", "options": ["$\\frac{1}{3}e^{3x}+C$", "$e^{3x}+C$", "$3e^{3x}+C$", "$\\frac{1}{3}e^{x}+C$"], "difficulty": 1, "solution": "令 $u=3x$，$dx=\\frac{1}{3}du$，$\\int e^{3x}dx=\\frac{1}{3}e^{3x}+C$。"}, {"id": "q100", "chapter": 4, "question": "用换元法求 $\\int \\frac{1}{2x+1} \\,dx$", "answer": "\\frac{1}{2}\\ln|2x+1|+C", "options": ["$\\frac{1}{2}\\ln|2x+1|+C$", "$\\ln|2x+1|+C$", "$2\\ln|2x+1|+C$", "$\\frac{1}{2x+1}+C$"], "difficulty": 1, "solution": "令 $u=2x+1$，$dx=\\frac{1}{2}du$，$\\int\\frac{1}{2x+1}dx=\\frac{1}{2}\\ln|u|+C=\\frac{1}{2}\\ln|2x+1|+C$。"}, {"id": "q101", "chapter": 4, "question": "用分部积分求 $\\int x e^x \\,dx$", "answer": "(x-1)e^x+C", "options": ["$(x-1)e^x+C$", "$xe^x+C$", "$e^x+C$", "$(x+1)e^x+C$"], "difficulty": 1, "solution": "$\\int xe^x dx=xe^x-\\int e^x dx=xe^x-e^x+C=(x-1)e^x+C$。"}, {"id": "q102", "chapter": 4, "question": "用分部积分求 $\\int x \\cos x \\,dx$", "answer": "x\\sin x+\\cos x+C", "options": ["$x\\sin x+\\cos x+C$", "$x\\sin x-\\cos x+C$", "$\\sin x+\\cos x+C$", "$-x\\cos x+C$"], "difficulty": 1, "solution": "$\\int x\\cos x dx=x\\sin x-\\int\\sin x dx=x\\sin x+\\cos x+C$。"}, {"id": "q103", "chapter": 4, "question": "用分部积分求 $\\int \\ln x \\,dx$", "answer": "x\\ln x-x+C", "options": ["$x\\ln x-x+C$", "$x\\ln x+C$", "$\\frac{1}{x}+C$", "$x\\ln x+x+C$"], "difficulty": 2, "solution": "$\\int\\ln x dx=x\\ln x-\\int x\\cdot\\frac{1}{x}dx=x\\ln x-x+C$。"}, {"id": "q104", "chapter": 4, "question": "用分部积分求 $\\int x \\ln x \\,dx$", "answer": "\\frac{x^2}{2}\\ln x-\\frac{x^2}{4}+C", "options": ["$\\frac{x^2}{2}\\ln x-\\frac{x^2}{4}+C$", "$\\frac{x^2}{2}\\ln x+C$", "$x^2\\ln x+C$", "$\\frac{x^2}{2}\\ln x+\\frac{x^2}{4}+C$"], "difficulty": 2, "solution": "$u=\\ln x$，$dv=x dx$，$du=\\frac{1}{x}dx$，$v=\\frac{x^2}{2}$，积分为 $\\frac{x^2}{2}\\ln x-\\frac{1}{2}\\int x dx=\\frac{x^2}{2}\\ln x-\\frac{x^2}{4}+C$。"}, {"id": "q105", "chapter": 4, "question": "用分部积分求 $\\int \\arctan x \\,dx$", "answer": "x\\arctan x-\\frac{1}{2}\\ln(1+x^2)+C", "options": ["$x\\arctan x-\\frac{1}{2}\\ln(1+x^2)+C$", "$x\\arctan x+C$", "$\\arctan x+C$", "$x\\arctan x+\\ln(1+x^2)+C$"], "difficulty": 2, "solution": "$u=\\arctan x$，$dv=dx$，$\\int\\arctan x dx=x\\arctan x-\\int\\frac{x}{1+x^2}dx=x\\arctan x-\\frac{1}{2}\\ln(1+x^2)+C$。"}, {"id": "q106", "chapter": 4, "question": "求 $\\int \\sin^2 x \\,dx$", "answer": "\\frac{x}{2}-\\frac{\\sin 2x}{4}+C", "options": ["$\\frac{x}{2}-\\frac{\\sin 2x}{4}+C$", "$\\frac{\\sin^3 x}{3}+C$", "$-\\cos x+C$", "$\\frac{x}{2}+\\frac{\\sin 2x}{4}+C$"], "difficulty": 2, "solution": "利用倍角公式：$\\sin^2 x=\\frac{1-\\cos 2x}{2}$，积分得 $\\frac{x}{2}-\\frac{\\sin 2x}{4}+C$。"}, {"id": "q107", "chapter": 4, "question": "求 $\\int \\cos^2 x \\,dx$", "answer": "\\frac{x}{2}+\\frac{\\sin 2x}{4}+C", "options": ["$\\frac{x}{2}+\\frac{\\sin 2x}{4}+C$", "$\\frac{x}{2}-\\frac{\\sin 2x}{4}+C$", "$\\frac{\\sin 2x}{2}+C$", "$\\frac{x}{2}+C$"], "difficulty": 2, "solution": "$\\cos^2 x=\\frac{1+\\cos 2x}{2}$，积分得 $\\frac{x}{2}+\\frac{\\sin 2x}{4}+C$。"}, {"id": "q108", "chapter": 4, "question": "求 $\\int \\tan x \\,dx$", "answer": "-\\ln|\\cos x|+C", "options": ["$-\\ln|\\cos x|+C$", "$\\ln|\\sin x|+C$", "$\\sec^2 x+C$", "$\\ln|\\tan x|+C$"], "difficulty": 2, "solution": "$\\int\\tan x dx=\\int\\frac{\\sin x}{\\cos x}dx=-\\ln|\\cos x|+C$（令 $u=\\cos x$）。"}, {"id": "q109", "chapter": 4, "question": "求 $\\int \\frac{1}{x^2-a^2} \\,dx$", "answer": "\\frac{1}{2a}\\ln\\left|\\frac{x-a}{x+a}\\right|+C", "options": ["$\\frac{1}{2a}\\ln\\left|\\frac{x-a}{x+a}\\right|+C$", "$\\frac{1}{a}\\arctan\\frac{x}{a}+C$", "$\\ln|x^2-a^2|+C$", "$\\frac{1}{x-a}+C$"], "difficulty": 2, "solution": "部分分式：$\\frac{1}{x^2-a^2}=\\frac{1}{2a}(\\frac{1}{x-a}-\\frac{1}{x+a})$，积分即得。"}, {"id": "q110", "chapter": 4, "question": "求 $\\int \\frac{1}{x^2+a^2} \\,dx$", "answer": "\\frac{1}{a}\\arctan\\frac{x}{a}+C", "options": ["$\\frac{1}{a}\\arctan\\frac{x}{a}+C$", "$\\frac{1}{2a}\\ln\\left|\\frac{x-a}{x+a}\\right|+C$", "$\\arctan x+C$", "$\\ln(x^2+a^2)+C$"], "difficulty": 2, "solution": "令 $x=a\\tan t$ 或直接使用公式 $\\int\\frac{1}{x^2+a^2}dx=\\frac{1}{a}\\arctan\\frac{x}{a}+C$。"}, {"id": "q111", "chapter": 4, "question": "求 $\\int \\sec x \\,dx$", "answer": "\\ln|\\sec x+\\tan x|+C", "options": ["$\\ln|\\sec x+\\tan x|+C$", "$\\sec x\\tan x+C$", "$\\ln|\\sin x|+C$", "$\\tan x+C$"], "difficulty": 3, "solution": "$\\int\\sec x dx=\\int\\frac{\\sec x(\\sec x+\\tan x)}{\\sec x+\\tan x}dx=\\ln|\\sec x+\\tan x|+C$。"}, {"id": "q112", "chapter": 4, "question": "求 $\\int \\frac{1}{\\sqrt{x^2+a^2}} \\,dx$", "answer": "\\ln|x+\\sqrt{x^2+a^2}|+C", "options": ["$\\ln|x+\\sqrt{x^2+a^2}|+C$", "$\\arcsin\\frac{x}{a}+C$", "$\\sqrt{x^2+a^2}+C$", "$\\frac{x}{\\sqrt{x^2+a^2}}+C$"], "difficulty": 2, "solution": "令 $x=a\\tan t$ 换元，或直接使用基本积分公式。"}, {"id": "q113", "chapter": 4, "question": "求 $\\int \\frac{1}{\\sqrt{x^2-a^2}} \\,dx$", "answer": "\\ln|x+\\sqrt{x^2-a^2}|+C", "options": ["$\\ln|x+\\sqrt{x^2-a^2}|+C$", "$\\arcsin\\frac{x}{a}+C$", "$\\frac{1}{a}\\arccos\\frac{a}{x}+C$", "$\\sqrt{x^2-a^2}+C$"], "difficulty": 2, "solution": "令 $x=a\\sec t$ 换元，或直接使用基本积分公式。"}, {"id": "q114", "chapter": 4, "question": "求 $\\int e^x\\sin x \\,dx$", "answer": "\\frac{e^x}{2}(\\sin x-\\cos x)+C", "options": ["$\\frac{e^x}{2}(\\sin x-\\cos x)+C$", "$e^x\\sin x+C$", "$\\frac{e^x}{2}(\\sin x+\\cos x)+C$", "$e^x\\cos x+C$"], "difficulty": 2, "solution": "两次分部积分后解方程：$I=e^x\\sin x-\\int e^x\\cos x dx=e^x\\sin x-e^x\\cos x-I$，故 $I=\\frac{e^x}{2}(\\sin x-\\cos x)+C$。"}, {"id": "q115", "chapter": 4, "question": "求 $\\int \\frac{x}{x^2+1} \\,dx$", "answer": "\\frac{1}{2}\\ln(x^2+1)+C", "options": ["$\\frac{1}{2}\\ln(x^2+1)+C$", "$\\ln(x^2+1)+C$", "$\\arctan x+C$", "$\\frac{1}{x^2+1}+C$"], "difficulty": 1, "solution": "令 $u=x^2+1$，$du=2x dx$，$\\int\\frac{x}{x^2+1}dx=\\frac{1}{2}\\int\\frac{du}{u}=\\frac{1}{2}\\ln|u|+C$。"}, {"id": "q116", "chapter": 4, "question": "求 $\\int \\frac{e^x}{1+e^x} \\,dx$", "answer": "\\ln(1+e^x)+C", "options": ["$\\ln(1+e^x)+C$", "$e^x+C$", "$\\frac{1}{1+e^x}+C$", "$\\ln e^x+C$"], "difficulty": 1, "solution": "令 $u=1+e^x$，$du=e^x dx$，$\\int\\frac{e^x}{1+e^x}dx=\\ln|1+e^x|+C$。"}, {"id": "q117", "chapter": 4, "question": "求 $\\int x\\sqrt{1+x^2} \\,dx$", "answer": "\\frac{1}{3}(1+x^2)^{3/2}+C", "options": ["$\\frac{1}{3}(1+x^2)^{3/2}+C$", "$\\frac{1}{2}(1+x^2)^{3/2}+C$", "$\\sqrt{1+x^2}+C$", "$\\frac{2}{3}(1+x^2)^{3/2}+C$"], "difficulty": 1, "solution": "令 $u=1+x^2$，$du=2x dx$，$\\frac{1}{2}\\int\\sqrt{u}du=\\frac{1}{2}\\cdot\\frac{2}{3}u^{3/2}+C$。"}, {"id": "q118", "chapter": 4, "question": "求 $\\int \\frac{\\ln x}{x} \\,dx$", "answer": "\\frac{1}{2}(\\ln x)^2+C", "options": ["$\\frac{1}{2}(\\ln x)^2+C$", "$(\\ln x)^2+C$", "$\\ln|\\ln x|+C$", "$\\frac{1}{x}+C$"], "difficulty": 1, "solution": "令 $u=\\ln x$，$du=\\frac{1}{x}dx$，$\\int u du=\\frac{u^2}{2}+C=\\frac{(\\ln x)^2}{2}+C$。"}, {"id": "q119", "chapter": 4, "question": "用分部积分求 $\\int x^2 e^x \\,dx$", "answer": "(x^2-2x+2)e^x+C", "options": ["$(x^2-2x+2)e^x+C$", "$x^2e^x+C$", "$(x^2+2x+2)e^x+C$", "$(x^2-2x)e^x+C$"], "difficulty": 2, "solution": "两次分部积分：$\\int x^2e^x dx=x^2e^x-2\\int xe^x dx=x^2e^x-2(xe^x-e^x)+C=(x^2-2x+2)e^x+C$。"}, {"id": "q120", "chapter": 5, "question": "计算定积分：$\\int_0^1 x \\,dx$", "answer": "1/2", "options": ["1/2", "1", "0", "2"], "difficulty": 1, "solution": "$\\int_0^1 x dx=\\left[\\frac{x^2}{2}\\right]_0^1=\\frac{1}{2}$。"}, {"id": "q121", "chapter": 5, "question": "计算定积分：$\\int_0^\\pi \\sin x \\,dx$", "answer": "2", "options": ["0", "1", "2", "π"], "difficulty": 1, "solution": "$\\int_0^\\pi\\sin x dx=[-\\cos x]_0^\\pi=-(-1)-(-1)=2$。"}, {"id": "q122", "chapter": 5, "question": "计算定积分：$\\int_0^1 e^x \\,dx$", "answer": "e-1", "options": ["e", "e-1", "1", "e+1"], "difficulty": 1, "solution": "$\\int_0^1 e^x dx=[e^x]_0^1=e-1$。"}, {"id": "q123", "chapter": 5, "question": "计算定积分：$\\int_1^e \\frac{1}{x} \\,dx$", "answer": "1", "options": ["0", "1", "e", "ln e"], "difficulty": 1, "solution": "$\\int_1^e\\frac{1}{x}dx=[\\ln x]_1^e=\\ln e-\\ln 1=1$。"}, {"id": "q124", "chapter": 5, "question": "计算定积分：$\\int_0^1 (2x+1) \\,dx$", "answer": "2", "options": ["1", "2", "3", "4"], "difficulty": 1, "solution": "$\\int_0^1(2x+1)dx=[x^2+x]_0^1=1+1=2$。"}, {"id": "q125", "chapter": 5, "question": "计算定积分：$\\int_0^{\\pi/2} \\cos x \\,dx$", "answer": "1", "options": ["0", "1", "2", "π/2"], "difficulty": 1, "solution": "$\\int_0^{\\pi/2}\\cos x dx=[\\sin x]_0^{\\pi/2}=1-0=1$。"}, {"id": "q126", "chapter": 5, "question": "计算定积分：$\\int_{-1}^1 x^3 \\,dx$", "answer": "0", "options": ["0", "1", "2", "-1"], "difficulty": 1, "solution": "奇函数在对称区间上的积分为 $0$，或直接计算 $[\\frac{x^4}{4}]_{-1}^1=\\frac{1}{4}-\\frac{1}{4}=0$。"}, {"id": "q127", "chapter": 5, "question": "计算定积分：$\\int_0^2 |x-1| \\,dx$", "answer": "1", "options": ["0", "1", "2", "4"], "difficulty": 1, "solution": "$\\int_0^2|x-1|dx=\\int_0^1(1-x)dx+\\int_1^2(x-1)dx=[x-\\frac{x^2}{2}]_0^1+[\\frac{x^2}{2}-x]_1^2=1$。"}, {"id": "q128", "chapter": 5, "question": "用换元法求 $\\int_0^1 \\frac{1}{1+x} \\,dx$", "answer": "\\ln 2", "options": ["$\\ln 2$", "$1$", "$\\ln 3$", "$\\frac{1}{2}$"], "difficulty": 1, "solution": "$\\int_0^1\\frac{1}{1+x}dx=[\\ln(1+x)]_0^1=\\ln 2-\\ln 1=\\ln 2$。"}, {"id": "q129", "chapter": 5, "question": "用换元法求 $\\int_0^{\\pi/2} \\sin^2 x \\,dx$", "answer": "π/4", "options": ["π/4", "π/2", "1", "π"], "difficulty": 2, "solution": "$\\sin^2 x=\\frac{1-\\cos 2x}{2}$，$\\int_0^{\\pi/2}\\frac{1-\\cos 2x}{2}dx=[\\frac{x}{2}-\\frac{\\sin 2x}{4}]_0^{\\pi/2}=\\frac{\\pi}{4}$。"}, {"id": "q130", "chapter": 5, "question": "用分部积分求 $\\int_0^1 x e^x \\,dx$", "answer": "1", "options": ["0", "1", "e", "e-1"], "difficulty": 2, "solution": "$\\int_0^1 xe^x dx=[xe^x]_0^1-\\int_0^1 e^x dx=e-(e-1)=1$。"}, {"id": "q131", "chapter": 5, "question": "用换元法求 $\\int_0^1 \\frac{x}{\\sqrt{1+x^2}} \\,dx$", "answer": "\\sqrt{2}-1", "options": ["$\\sqrt{2}-1$", "$\\sqrt{2}$", "$1$", "$\\frac{1}{2}$"], "difficulty": 2, "solution": "令 $u=1+x^2$，$\\int_1^2\\frac{du}{2\\sqrt{u}}=[\\sqrt{u}]_1^2=\\sqrt{2}-1$。"}, {"id": "q132", "chapter": 5, "question": "用分部积分求 $\\int_0^\\pi x\\sin x \\,dx$", "answer": "π", "options": ["0", "π", "-π", "$2\\pi$"], "difficulty": 2, "solution": "$\\int_0^\\pi x\\sin x dx=[-x\\cos x]_0^\\pi+\\int_0^\\pi\\cos x dx=\\pi+[\\sin x]_0^\\pi=\\pi$。"}, {"id": "q133", "chapter": 5, "question": "计算反常积分：$\\int_1^{+\\infty} \\frac{1}{x^2} \\,dx$", "answer": "1", "options": ["0", "1", "∞", "2"], "difficulty": 2, "solution": "$\\int_1^{+\\infty}\\frac{1}{x^2}dx=\\lim_{b\\to+\\infty}[-\\frac{1}{x}]_1^b=\\lim_{b\\to+\\infty}(1-\\frac{1}{b})=1$。"}, {"id": "q134", "chapter": 5, "question": "计算反常积分：$\\int_0^{+\\infty} e^{-x} \\,dx$", "answer": "1", "options": ["0", "1", "∞", "e"], "difficulty": 2, "solution": "$\\int_0^{+\\infty}e^{-x}dx=\\lim_{b\\to+\\infty}[-e^{-x}]_0^b=\\lim_{b\\to+\\infty}(1-e^{-b})=1$。"}, {"id": "q135", "chapter": 5, "question": "判断反常积分 $\\int_1^{+\\infty} \\frac{1}{x} \\,dx$ 的敛散性", "answer": "发散", "options": ["发散", "收敛于1", "收敛于0", "收敛于e"], "difficulty": 2, "solution": "$\\int_1^{+\\infty}\\frac{1}{x}dx=\\lim_{b\\to+\\infty}[\\ln x]_1^b=\\lim_{b\\to+\\infty}\\ln b=+\\infty$，发散。"}, {"id": "q136", "chapter": 5, "question": "计算 $\\int_0^1 \\frac{1}{\\sqrt{x}} \\,dx$（反常积分）", "answer": "2", "options": ["0", "1", "2", "∞"], "difficulty": 2, "solution": "$\\int_0^1 x^{-1/2}dx=\\lim_{a\\to 0^+}[2\\sqrt{x}]_a^1=2-0=2$，收敛。"}, {"id": "q137", "chapter": 5, "question": "计算反常积分：$\\int_{-\\infty}^{+\\infty} \\frac{1}{1+x^2} \\,dx$", "answer": "π", "options": ["π", "π/2", "1", "∞"], "difficulty": 2, "solution": "$\\int_{-\\infty}^{+\\infty}\\frac{1}{1+x^2}dx=[\\arctan x]_{-\\infty}^{+\\infty}=\\frac{\\pi}{2}-(-\\frac{\\pi}{2})=\\pi$。"}, {"id": "q138", "chapter": 5, "question": "用定积分定义求 $\\lim_{n\\to\\infty}\\frac{1}{n}\\sum_{k=1}^n\\frac{1}{1+(k/n)^2}$", "answer": "π/4", "options": ["π/4", "π/2", "1", "ln 2"], "difficulty": 3, "solution": "$\\lim_{n\\to\\infty}\\frac{1}{n}\\sum_{k=1}^n f(\\frac{k}{n})=\\int_0^1\\frac{1}{1+x^2}dx=[\\arctan x]_0^1=\\frac{\\pi}{4}$。"}, {"id": "q139", "chapter": 5, "question": "计算 $\\int_0^\\pi \\cos^2 x \\,dx$", "answer": "π/2", "options": ["π/2", "π", "0", "1"], "difficulty": 2, "solution": "$\\cos^2 x=\\frac{1+\\cos 2x}{2}$，$\\int_0^\\pi\\cos^2 x dx=[\\frac{x}{2}+\\frac{\\sin 2x}{4}]_0^\\pi=\\frac{\\pi}{2}$。"}, {"id": "q140", "chapter": 5, "question": "计算 $\\int_0^1 x\\sqrt{1-x} \\,dx$", "answer": "4/15", "options": ["4/15", "2/15", "1/3", "2/3"], "difficulty": 2, "solution": "令 $t=1-x$，$\\int_0^1(1-t)\\sqrt{t}(-dt)=\\int_0^1(t^{1/2}-t^{3/2})dt=[\\frac{2}{3}t^{3/2}-\\frac{2}{5}t^{5/2}]_0^1=\\frac{2}{3}-\\frac{2}{5}=\\frac{4}{15}$。"}, {"id": "q141", "chapter": 5, "question": "判断 $\\int_0^1 \\frac{1}{x^p} \\,dx$ 收敛时 $p$ 的范围", "answer": "p<1", "options": ["p<1", "p>1", "p>0", "p<0"], "difficulty": 3, "solution": "$\\int_0^1 x^{-p}dx$ 在 $p<1$ 时收敛（$x=0$ 为瑕点），$p\\ge 1$ 时发散。"}, {"id": "q142", "chapter": 5, "question": "求 $f(x)=\\int_0^x e^{-t^2}dt$ 在 $x=0$ 处的导数", "answer": "1", "options": ["0", "1", "e", "2"], "difficulty": 2, "solution": "由变上限积分求导公式：$f'(x)=e^{-x^2}$，$f'(0)=1$。"}, {"id": "q143", "chapter": 5, "question": "求 $\\frac{d}{dx}\\int_0^{x^2} \\sin t \\,dt$", "answer": "2x\\sin(x^2)", "options": ["$\\sin(x^2)$", "$2x\\sin(x^2)$", "$\\cos(x^2)$", "$2x\\cos(x^2)$"], "difficulty": 2, "solution": "$\\frac{d}{dx}\\int_0^{x^2}\\sin t dt=\\sin(x^2)\\cdot 2x=2x\\sin(x^2)$。"}, {"id": "q144", "chapter": 5, "question": "用换元法求 $\\int_0^{\\ln 2} \\sqrt{e^x-1} \\,dx$", "answer": "2-π/2", "options": ["$2-\\pi/2$", "$\\pi/2$", "$1$", "$\\sqrt{2}$"], "difficulty": 3, "solution": "令 $u=\\sqrt{e^x-1}$，则 $e^x=1+u^2$，$dx=\\frac{2u}{1+u^2}du$，积分化为 $\\int_0^1\\frac{2u^2}{1+u^2}du=2-\\frac{\\pi}{2}$。"}, {"id": "q145", "chapter": 6, "question": "求由 $y=x^2$ 和 $x$ 轴及 $x=1$ 围成的面积", "answer": "1/3", "options": ["1/3", "1/2", "1", "2/3"], "difficulty": 1, "solution": "$S=\\int_0^1 x^2 dx=[\\frac{x^3}{3}]_0^1=\\frac{1}{3}$。"}, {"id": "q146", "chapter": 6, "question": "求由 $y=\\sin x$ 与 $x$ 轴在 $[0,\\pi]$ 上的面积", "answer": "2", "options": ["1", "2", "π", "4"], "difficulty": 1, "solution": "$S=\\int_0^\\pi\\sin x dx=[-\\cos x]_0^\\pi=2$。"}, {"id": "q147", "chapter": 6, "question": "求由 $y=x$ 和 $y=x^2$ 围成的面积", "answer": "1/6", "options": ["1/2", "1/3", "1/6", "1/4"], "difficulty": 1, "solution": "交点：$x=x^2$，$x=0,1$。$S=\\int_0^1(x-x^2)dx=[\\frac{x^2}{2}-\\frac{x^3}{3}]_0^1=\\frac{1}{6}$。"}, {"id": "q148", "chapter": 6, "question": "求由 $y=e^x$，$x=0$，$x=1$ 和 $x$ 轴围成的面积", "answer": "e-1", "options": ["e", "e-1", "1", "e+1"], "difficulty": 1, "solution": "$S=\\int_0^1 e^x dx=[e^x]_0^1=e-1$。"}, {"id": "q149", "chapter": 6, "question": "求由 $y=\\frac{1}{x}$，$x=1$，$x=e$ 和 $x$ 轴围成的面积", "answer": "1", "options": ["0", "1", "e", "ln 2"], "difficulty": 1, "solution": "$S=\\int_1^e\\frac{1}{x}dx=[\\ln x]_1^e=1$。"}, {"id": "q150", "chapter": 6, "question": "求由 $y=\\sqrt{x}$，$x=0$，$x=4$ 和 $x$ 轴围成的面积", "answer": "16/3", "options": ["$8/3$", "$16/3$", "$4$", "$8$"], "difficulty": 1, "solution": "$S=\\int_0^4\\sqrt{x}dx=[\\frac{2}{3}x^{3/2}]_0^4=\\frac{16}{3}$。"}, {"id": "q151", "chapter": 6, "question": "求 $y=x^2$ 在 $[0,1]$ 上绕 $x$ 轴旋转的体积", "answer": "π/5", "options": ["$\\pi/3$", "$\\pi/4$", "$\\pi/5$", "$\\pi/6$"], "difficulty": 2, "solution": "$V=\\pi\\int_0^1(x^2)^2dx=\\pi\\int_0^1 x^4 dx=\\pi[\\frac{x^5}{5}]_0^1=\\frac{\\pi}{5}$。"}, {"id": "q152", "chapter": 6, "question": "求 $y=x$ 在 $[0,1]$ 上绕 $x$ 轴旋转的体积", "answer": "π/3", "options": ["$\\pi/3$", "$\\pi/4$", "$\\pi/2$", "$\\pi/5$"], "difficulty": 2, "solution": "$V=\\pi\\int_0^1 x^2 dx=\\pi[\\frac{x^3}{3}]_0^1=\\frac{\\pi}{3}$。"}, {"id": "q153", "chapter": 6, "question": "求 $y=\\sin x$ 在 $[0,\\pi]$ 上绕 $x$ 轴旋转的体积", "answer": "π^2/2", "options": ["$\\pi^2/2$", "$\\pi^2/4$", "$\\pi/2$", "$\\pi^2$"], "difficulty": 2, "solution": "$V=\\pi\\int_0^\\pi\\sin^2 x dx=\\pi\\int_0^\\pi\\frac{1-\\cos 2x}{2}dx=\\pi[\\frac{x}{2}-\\frac{\\sin 2x}{4}]_0^\\pi=\\frac{\\pi^2}{2}$。"}, {"id": "q154", "chapter": 6, "question": "求由 $y=x^2$ 和 $y=x$ 围成的区域绕 $x$ 轴旋转的体积", "answer": "2π/15", "options": ["$\\pi/6$", "$\\pi/5$", "$2\\pi/15$", "$\\pi/3$"], "difficulty": 2, "solution": "$V=\\pi\\int_0^1(x^2-(x^2)^2)dx=\\pi\\int_0^1(x^2-x^4)dx=\\pi(\\frac{1}{3}-\\frac{1}{5})=\\frac{2\\pi}{15}$。"}, {"id": "q155", "chapter": 6, "question": "求曲线 $y=x^{3/2}$ 在 $[0,4]$ 上的弧长", "answer": "\\frac{8}{27}(10^{3/2}-1)", "options": ["$\\frac{8}{27}(10^{3/2}-1)$", "$\\frac{8}{27}(10^{3/2}+1)$", "$8$", "$\\frac{64}{27}$"], "difficulty": 2, "solution": "$y'=\\frac{3}{2}x^{1/2}$，弧长 $L=\\int_0^4\\sqrt{1+\\frac{9}{4}x}dx=\\frac{8}{27}[(1+\\frac{9}{4}x)^{3/2}]_0^4=\\frac{8}{27}(10^{3/2}-1)$。"}, {"id": "q156", "chapter": 6, "question": "求曲线 $y=\\ln x$ 在 $[1,\\sqrt{3}]$ 上的弧长", "answer": "\\ln(2+\\sqrt{3})-\\frac{\\sqrt{3}}{2}", "options": ["$\\ln(2+\\sqrt{3})-\\frac{\\sqrt{3}}{2}$", "$\\frac{\\sqrt{3}}{2}$", "$\\ln(2+\\sqrt{3})$", "$1$"], "difficulty": 3, "solution": "$y'=\\frac{1}{x}$，$L=\\int_1^{\\sqrt{3}}\\frac{\\sqrt{1+x^2}}{x}dx$，换元后得 $\\ln(2+\\sqrt{3})-\\frac{\\sqrt{3}}{2}$。"}, {"id": "q157", "chapter": 6, "question": "求心形线 $r=a(1+\\cos\\theta)$ 的面积", "answer": "\\frac{3}{2}\\pi a^2", "options": ["$\\frac{3}{2}\\pi a^2$", "$\\pi a^2$", "$2\\pi a^2$", "$\\frac{1}{2}\\pi a^2$"], "difficulty": 3, "solution": "$S=\\frac{1}{2}\\int_0^{2\\pi}a^2(1+\\cos\\theta)^2 d\\theta=\\frac{a^2}{2}\\int_0^{2\\pi}(1+2\\cos\\theta+\\cos^2\\theta)d\\theta=\\frac{3}{2}\\pi a^2$。"}, {"id": "q158", "chapter": 6, "question": "求椭圆 $\\frac{x^2}{a^2}+\\frac{y^2}{b^2}=1$ 的面积", "answer": "πab", "options": ["$\\pi ab$", "$\\pi a^2$", "$\\pi b^2$", "$2\\pi ab$"], "difficulty": 2, "solution": "$S=4\\int_0^a b\\sqrt{1-\\frac{x^2}{a^2}}dx$，令 $x=a\\sin t$，得 $S=4ab\\int_0^{\\pi/2}\\cos^2 t dt=\\pi ab$。"}, {"id": "q159", "chapter": 6, "question": "求由 $y=x^3$，$x=0$，$x=1$ 和 $x$ 轴围成的面积绕 $y$ 轴旋转的体积", "answer": "π/5", "options": ["$\\pi/3$", "$\\pi/4$", "$\\pi/5$", "$\\pi/6$"], "difficulty": 2, "solution": "$V=2\\pi\\int_0^1 x\\cdot x^3 dx=2\\pi[\\frac{x^5}{5}]_0^1=\\frac{2\\pi}{5}$。"}, {"id": "q160", "chapter": 6, "question": "求抛物线 $y^2=2x$ 与直线 $x=2$ 围成的面积", "answer": "16/3", "options": ["$8/3$", "$16/3$", "$8$", "$4$"], "difficulty": 2, "solution": "$S=2\\int_0^2\\sqrt{2x}dx=2\\sqrt{2}[\\frac{2}{3}x^{3/2}]_0^2=2\\sqrt{2}\\cdot\\frac{2}{3}\\cdot 2\\sqrt{2}=\\frac{16}{3}$。"}, {"id": "q161", "chapter": 6, "question": "求由 $y=\\frac{1}{x}$，$x=1$，$x=2$ 绕 $x$ 轴旋转的体积", "answer": "π/2", "options": ["$\\pi/2$", "$\\pi$", "$\\pi/3$", "$\\pi/4$"], "difficulty": 2, "solution": "$V=\\pi\\int_1^2\\frac{1}{x^2}dx=\\pi[-\\frac{1}{x}]_1^2=\\pi(1-\\frac{1}{2})=\\frac{\\pi}{2}$。"}, {"id": "q162", "chapter": 6, "question": "求由 $y=\\cos x$，$x=-\\pi/2$，$x=\\pi/2$ 和 $x$ 轴围成的面积", "answer": "2", "options": ["1", "2", "π", "4"], "difficulty": 1, "solution": "$S=\\int_{-\\pi/2}^{\\pi/2}\\cos x dx=[\\sin x]_{-\\pi/2}^{\\pi/2}=2$。"}, {"id": "q163", "chapter": 6, "question": "求摆线 $\\begin{cases} x=a(t-\\sin t) \\\\ y=a(1-\\cos t) \\end{cases}$ 一拱的弧长", "answer": "8a", "options": ["$4a$", "$8a$", "$2\\pi a$", "$6a$"], "difficulty": 3, "solution": "$x'(t)=a(1-\\cos t)$，$y'(t)=a\\sin t$，$L=\\int_0^{2\\pi}\\sqrt{x'^2+y'^2}dt=\\int_0^{2\\pi}a\\sqrt{2-2\\cos t}dt=8a$。"}, {"id": "q164", "chapter": 6, "question": "求星形线 $x^{2/3}+y^{2/3}=a^{2/3}$ 的周长", "answer": "6a", "options": ["$4a$", "$6a$", "$8a$", "$2\\pi a$"], "difficulty": 3, "solution": "参数化 $x=a\\cos^3 t$，$y=a\\sin^3 t$，$L=4\\int_0^{\\pi/2}3a|\\sin t\\cos t|dt=6a$。"}, {"id": "q165", "chapter": 7, "question": "解微分方程：$\\frac{dy}{dx}=2x$", "answer": "y=x^2+C", "options": ["$y=x^2+C$", "$y=2x+C$", "$y=x^2$", "$y=2x^2+C$"], "difficulty": 1, "solution": "直接积分：$y=\\int 2x dx=x^2+C$。"}, {"id": "q166", "chapter": 7, "question": "解微分方程：$\\frac{dy}{dx}=y$", "answer": "y=Ce^x", "options": ["$y=Ce^x$", "$y=e^x+C$", "$y=C\\ln x$", "$y=xe^x+C$"], "difficulty": 1, "solution": "可分离变量：$\\frac{dy}{y}=dx$，积分得 $\\ln|y|=x+C$，$y=Ce^x$。"}, {"id": "q167", "chapter": 7, "question": "解微分方程：$\\frac{dy}{dx}=xy$", "answer": "y=Ce^{x^2/2}", "options": ["$y=Ce^{x^2/2}$", "$y=Ce^{x^2}$", "$y=Cx^2$", "$y=e^{x^2/2}+C$"], "difficulty": 1, "solution": "可分离变量：$\\frac{dy}{y}=x dx$，积分得 $\\ln|y|=\\frac{x^2}{2}+C$，$y=Ce^{x^2/2}$。"}, {"id": "q168", "chapter": 7, "question": "解微分方程：$\\frac{dy}{dx}+y=e^x$", "answer": "y=Ce^{-x}+\\frac{1}{2}e^x", "options": ["$y=Ce^{-x}+\\frac{1}{2}e^x$", "$y=Ce^x+e^{-x}$", "$y=e^x+C$", "$y=Ce^{-x}+e^x$"], "difficulty": 2, "solution": "一阶线性方程：$P(x)=1$，积分因子 $\\mu=e^x$，通解 $y=e^{-x}(\\int e^{2x}dx+C)=Ce^{-x}+\\frac{1}{2}e^x$。"}, {"id": "q169", "chapter": 7, "question": "解微分方程：$\\frac{dy}{dx}-\\frac{2}{x}y=x^2$", "answer": "y=x^2(\\ln|x|+C)", "options": ["$y=x^2(\\ln|x|+C)$", "$y=Cx^2+x^3$", "$y=x^3+C$", "$y=Cx^2+x^2\\ln|x|$"], "difficulty": 2, "solution": "一阶线性：$P(x)=-\\frac{2}{x}$，积分因子 $\\mu=x^{-2}$，$\\frac{d}{dx}(x^{-2}y)=1$，$y=x^2(\\ln|x|+C)$。"}, {"id": "q170", "chapter": 7, "question": "解微分方程：$y''-3y'+2y=0$", "answer": "y=C_1e^x+C_2e^{2x}", "options": ["$y=C_1e^x+C_2e^{2x}$", "$y=C_1e^{2x}+C_2e^{3x}$", "$y=(C_1+C_2x)e^x$", "$y=C_1e^{-x}+C_2e^{-2x}$"], "difficulty": 2, "solution": "特征方程 $r^2-3r+2=0$，$r_1=1$，$r_2=2$，故通解 $y=C_1e^x+C_2e^{2x}$。"}, {"id": "q171", "chapter": 7, "question": "解微分方程：$y''+4y'+4y=0$", "answer": "y=(C_1+C_2x)e^{-2x}", "options": ["$y=(C_1+C_2x)e^{-2x}$", "$y=C_1e^{-2x}+C_2e^{2x}$", "$y=C_1e^{-4x}+C_2$", "$y=e^{-2x}(C_1\\cos 2x+C_2\\sin 2x)$"], "difficulty": 2, "solution": "特征方程 $r^2+4r+4=0$，重根 $r=-2$，故通解 $y=(C_1+C_2x)e^{-2x}$。"}, {"id": "q172", "chapter": 7, "question": "解微分方程：$y''+y=0$", "answer": "y=C_1\\cos x+C_2\\sin x", "options": ["$y=C_1\\cos x+C_2\\sin x$", "$y=C_1e^x+C_2e^{-x}$", "$y=C_1\\cosh x+C_2\\sinh x$", "$y=(C_1+C_2x)e^x$"], "difficulty": 2, "solution": "特征方程 $r^2+1=0$，$r=\\pm i$，故通解 $y=C_1\\cos x+C_2\\sin x$。"}, {"id": "q173", "chapter": 7, "question": "解微分方程：$y''-y=0$", "answer": "y=C_1e^x+C_2e^{-x}", "options": ["$y=C_1e^x+C_2e^{-x}$", "$y=(C_1+C_2x)e^x$", "$y=C_1\\cos x+C_2\\sin x$", "$y=C_1\\cosh x+C_2$"], "difficulty": 2, "solution": "特征方程 $r^2-1=0$，$r=\\pm 1$，故通解 $y=C_1e^x+C_2e^{-x}$。"}, {"id": "q174", "chapter": 7, "question": "解微分方程：$y'=y^2$", "answer": "y=-\\frac{1}{x+C}", "options": ["$y=-\\frac{1}{x+C}$", "$y=\\frac{1}{x+C}$", "$y=Ce^x$", "$y=x^2+C$"], "difficulty": 2, "solution": "可分离变量：$\\frac{dy}{y^2}=dx$，积分得 $-\\frac{1}{y}=x+C$，$y=-\\frac{1}{x+C}$。"}, {"id": "q175", "chapter": 7, "question": "解微分方程：$xy'+y=0$", "answer": "y=\\frac{C}{x}", "options": ["$y=Cx$", "$y=\\frac{C}{x}$", "$y=C\\ln x$", "$y=Ce^{-x}$"], "difficulty": 1, "solution": "可分离变量：$\\frac{dy}{y}=-\\frac{dx}{x}$，积分得 $\\ln|y|=-\\ln|x|+C$，$y=\\frac{C}{x}$。"}, {"id": "q176", "chapter": 7, "question": "解微分方程：$\\frac{dy}{dx}=e^{x+y}$", "answer": "y=-\\ln(C-e^x)", "options": ["$y=-\\ln(C-e^x)$", "$y=e^x+C$", "$y=\\ln(C+e^x)$", "$y=Ce^{e^x}$"], "difficulty": 2, "solution": "$e^{-y}dy=e^x dx$，积分得 $-e^{-y}=e^x-C$，$e^{-y}=C-e^x$，$y=-\\ln(C-e^x)$。"}, {"id": "q177", "chapter": 7, "question": "解微分方程：$y''-2y'+y=e^x$", "answer": "y=(C_1+C_2x)e^x+\\frac{1}{2}x^2e^x", "options": ["$y=(C_1+C_2x)e^x+\\frac{1}{2}x^2e^x$", "$y=C_1e^x+C_2e^{-x}+xe^x$", "$y=(C_1+C_2x)e^x+xe^x$", "$y=C_1e^{2x}+C_2e^x+\\frac{1}{2}x^2e^x$"], "difficulty": 3, "solution": "齐次解：$y_h=(C_1+C_2x)e^x$（重根 $r=1$）。设特解 $y_p=Ax^2e^x$，代入得 $A=\\frac{1}{2}$。"}, {"id": "q178", "chapter": 7, "question": "解微分方程：$y''+2y'+5y=0$", "answer": "y=e^{-x}(C_1\\cos 2x+C_2\\sin 2x)", "options": ["$y=e^{-x}(C_1\\cos 2x+C_2\\sin 2x)$", "$y=e^{-x}(C_1\\cos x+C_2\\sin x)$", "$y=C_1e^{-x}+C_2e^{-5x}$", "$y=e^{x}(C_1\\cos 2x+C_2\\sin 2x)$"], "difficulty": 2, "solution": "特征方程 $r^2+2r+5=0$，$r=-1\\pm 2i$，故 $y=e^{-x}(C_1\\cos 2x+C_2\\sin 2x)$。"}, {"id": "q179", "chapter": 7, "question": "解微分方程：$y'=y\\tan x$", "answer": "y=C\\sec x", "options": ["$y=C\\sec x$", "$y=C\\cos x$", "$y=C\\tan x$", "$y=C\\sin x$"], "difficulty": 2, "solution": "可分离变量：$\\frac{dy}{y}=\\tan x dx$，积分得 $\\ln|y|=-\\ln|\\cos x|+C$，$y=\\frac{C}{\\cos x}=C\\sec x$。"}, {"id": "q180", "chapter": 7, "question": "解微分方程：$y'+\\frac{1}{x}y=x$", "answer": "y=\\frac{x^2}{3}+\\frac{C}{x}", "options": ["$y=\\frac{x^2}{3}+\\frac{C}{x}$", "$y=x^2+Cx$", "$y=\\frac{x^2}{2}+Cx$", "$y=\\frac{x^2}{3}+Cx$"], "difficulty": 2, "solution": "一阶线性：积分因子 $\\mu=x$，$\\frac{d}{dx}(xy)=x^2$，$xy=\\frac{x^3}{3}+C$，$y=\\frac{x^2}{3}+\\frac{C}{x}$。"}, {"id": "q181", "chapter": 7, "question": "解微分方程：$y''=6x$", "answer": "y=x^3+C_1x+C_2", "options": ["$y=x^3+C_1x+C_2$", "$y=3x^2+C$", "$y=6x+C$", "$y=x^3+C$"], "difficulty": 1, "solution": "两次积分：$y'=3x^2+C_1$，$y=x^3+C_1x+C_2$。"}, {"id": "q182", "chapter": 7, "question": "解微分方程：$(1+x^2)y'+2xy=0$", "answer": "y=\\frac{C}{1+x^2}", "options": ["$y=C(1+x^2)$", "$y=\\frac{C}{1+x^2}$", "$y=C\\arctan x$", "$y=Ce^{-\\arctan x}$"], "difficulty": 2, "solution": "可分离变量：$\\frac{dy}{y}=-\\frac{2x}{1+x^2}dx$，积分得 $\\ln|y|=-\\ln(1+x^2)+C$，$y=\\frac{C}{1+x^2}$。"}, {"id": "q183", "chapter": 7, "question": "解伯努利方程：$y'+y=xy^2$", "answer": "\\frac{1}{y}=Ce^x+x+1", "options": ["$\\frac{1}{y}=Ce^x+x+1$", "$y=\\frac{1}{Ce^x+x+1}$", "$y=Ce^{-x}+x+1$", "$\\frac{1}{y}=Ce^{-x}+x-1$"], "difficulty": 3, "solution": "伯努利方程，$n=2$。令 $z=\\frac{1}{y}$，则 $z'-z=-x$，解得一阶线性方程，$z=Ce^x+x+1$。"}, {"id": "q184", "chapter": 7, "question": "解微分方程：$y''-4y'+4y=2e^{2x}$", "answer": "y=(C_1+C_2x)e^{2x}+x^2e^{2x}", "options": ["$y=(C_1+C_2x)e^{2x}+x^2e^{2x}$", "$y=C_1e^{2x}+C_2e^{-2x}+xe^{2x}$", "$y=(C_1+C_2x)e^{2x}+e^{2x}$", "$y=C_1e^{2x}+C_2xe^{2x}+\\frac{1}{2}e^{2x}$"], "difficulty": 3, "solution": "齐次解：$y_h=(C_1+C_2x)e^{2x}$。设特解 $y_p=Ax^2e^{2x}$，代入得 $A=1$。"}, {"id": "q185", "chapter": 7, "question": "解微分方程：$y'\\cos x+y\\sin x=1$", "answer": "y=\\sin x+C\\cos x", "options": ["$y=\\sin x+C\\cos x$", "$y=\\cos x+C\\sin x$", "$y=C\\sec x+\\tan x$", "$y=\\sec x+C$"], "difficulty": 3, "solution": "化为 $y'+y\\tan x=\\sec x$，积分因子 $\\mu=\\sec x$，$(y\\sec x)'=\\sec^2 x$，$y\\sec x=\\tan x+C$，$y=\\sin x+C\\cos x$。"}, {"id": "q186", "chapter": 1, "question": "计算极限：$\\lim_{x \\to 0}\\frac{x-\\sin x}{x-\\tan x}$", "answer": "1/2", "options": ["0", "1/2", "1", "-1/2"], "difficulty": 3, "solution": "泰勒展开：$\\sin x=x-\\frac{x^3}{6}+o(x^3)$，$\\tan x=x+\\frac{x^3}{3}+o(x^3)$，故分子$=-\\frac{x^3}{6}+o(x^3)$，分母$=-\\frac{x^3}{3}+o(x^3)$，比值为$\\frac{1}{2}$。"}, {"id": "q187", "chapter": 2, "question": "求 $y=(1+x^2)\\arctan x$ 的导数", "answer": "2x\\arctan x+1", "options": ["$2x\\arctan x+1$", "$2x\\arctan x$", "$\\frac{1+x^2}{1+x^2}$", "$\\arctan x+\\frac{2x}{1+x^2}$"], "difficulty": 2, "solution": "乘积法则：$y'=2x\\arctan x+(1+x^2)\\cdot\\frac{1}{1+x^2}=2x\\arctan x+1$。"}, {"id": "q188", "chapter": 4, "question": "求 $\\int \\frac{\\cos x}{1+\\sin x} \\,dx$", "answer": "\\ln|1+\\sin x|+C", "options": ["$\\ln|1+\\sin x|+C$", "$\\ln|\\sin x|+C$", "$-\\ln|1+\\sin x|+C$", "$\\frac{1}{1+\\sin x}+C$"], "difficulty": 1, "solution": "令 $u=1+\\sin x$，$du=\\cos x dx$，$\\int\\frac{du}{u}=\\ln|u|+C=\\ln|1+\\sin x|+C$。"}, {"id": "q189", "chapter": 5, "question": "计算 $\\int_0^{\\pi/2} \\sin^n x \\,dx$（$n=3$）", "answer": "2/3", "options": ["1/3", "2/3", "1/2", "3/4"], "difficulty": 2, "solution": "$\\int_0^{\\pi/2}\\sin^3 x dx=\\int_0^{\\pi/2}\\sin x(1-\\cos^2 x)dx=[-\\cos x+\\frac{\\cos^3 x}{3}]_0^{\\pi/2}=\\frac{2}{3}$。"}, {"id": "q190", "chapter": 4, "question": "求 $\\int\\frac{1}{x\\ln x}\\,dx$", "answer": "\\ln|\\ln x|+C", "options": ["$\\ln|\\ln x|+C$", "$\\frac{1}{\\ln x}+C$", "$\\ln|x\\ln x|+C$", "$\\frac{\\ln x}{x}+C$"], "difficulty": 2, "solution": "令 $u=\\ln x$，$du=\\frac{1}{x}dx$，$\\int\\frac{du}{u}=\\ln|u|+C=\\ln|\\ln x|+C$。"}];
+
+renderChapters();
+console.log('高数证明大师 - 等待题库数据加载...');
+</script>
+</body>
+</html>
